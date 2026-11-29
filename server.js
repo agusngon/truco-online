@@ -21,6 +21,15 @@ const PAUSA_ENTRE_MANOS = Number(process.env.PAUSA_MANO_MS || 6500);
 const DEMORA_BOT = Number(process.env.DEMORA_BOT_MS || 1100);
 const MAX_SALAS = 2000;
 
+// Huella de lo que hay publicado: cambia con cada actualización del juego.
+const VERSION = (() => {
+  const h = crypto.createHash('sha1');
+  for (const f of ['index.html', 'app.js', 'voz.js', 'cantos.js', 'estilo.css']) {
+    try { h.update(fs.readFileSync(path.join(PUBLICO, f))); } catch (_) { /* */ }
+  }
+  return h.digest('hex').slice(0, 8);
+})();
+
 const salas = new Map();
 
 /* ---------- utilidades ---------- */
@@ -99,6 +108,7 @@ function estadoPara(sala, j) {
     juego: sala.juego ? sala.juego.vista(j.asiento === null ? -1 : j.asiento) : null,
     proximaMano: sala.proximaMano,
     ahora: Date.now(),
+    version: VERSION,
   };
 }
 
@@ -277,7 +287,7 @@ function reasignarAnfitrion(sala) {
 
 /* ---------- HTTP ---------- */
 
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const TIPOS = { '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 
 function json(res, codigo, datos) {
   const cuerpo = JSON.stringify(datos);
@@ -312,7 +322,7 @@ const servidor = http.createServer(async (req, res) => {
   const ruta = url.pathname;
 
   try {
-    if (req.method === 'GET' && ruta === '/salud') return json(res, 200, { ok: true, salas: salas.size });
+    if (req.method === 'GET' && ruta === '/salud') return json(res, 200, { ok: true, salas: salas.size, version: VERSION });
     if (req.method === 'GET' && ruta === '/api/config') return json(res, 200, { iceServers: iceServers() });
 
     if (req.method === 'POST' && ruta === '/api/crear') {
@@ -404,7 +414,10 @@ const servidor = http.createServer(async (req, res) => {
       if (!archivo.startsWith(PUBLICO + path.sep)) return json(res, 403, { error: 'no' });
       fs.readFile(archivo, (err, datos) => {
         if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('No encontrado'); }
-        res.writeHead(200, { 'Content-Type': TIPOS[path.extname(archivo)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+        const esPagina = archivo.endsWith('index.html');
+        const esImagen = archivo.endsWith('.webp');
+        if (esPagina) datos = Buffer.from(datos.toString('utf8').split('__VERSION__').join(VERSION));
+        res.writeHead(200, { 'Content-Type': TIPOS[path.extname(archivo)] || 'application/octet-stream', 'Cache-Control': esImagen ? 'public, max-age=86400' : 'no-cache' });
         res.end(req.method === 'HEAD' ? undefined : datos);
       });
       return;

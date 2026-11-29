@@ -150,7 +150,7 @@ h1, h2, h3, p { margin: 0; }
 .jugadas { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); display: flex; z-index: 1; }
 .jugadas .naipe { margin-left: calc(var(--naipe-w) * -.36); box-shadow: 0 2px 5px rgba(0, 0, 0, .45); }
 .jugadas .naipe:first-child { margin-left: 0; }
-.jugadas .naipe.gano { box-shadow: 0 0 0 3px var(--oro), 0 2px 8px rgba(0, 0, 0, .5); z-index: 1; }
+.jugadas .naipe.gano { box-shadow: 0 0 0 3px var(--oro), 0 2px 8px rgba(0, 0, 0, .5); }
 .jugadas .naipe.perdio { filter: brightness(.72) saturate(.7); }
 .jugadas .naipe.nueva { animation: tirar .28s cubic-bezier(.2, .9, .3, 1.2) backwards; }
 @keyframes tirar { from { transform: translate(calc(var(--dx, 0) * 1px), calc(var(--dy, 0) * 1px)) scale(1.5) rotate(8deg); opacity: 0; } }

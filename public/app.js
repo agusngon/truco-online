@@ -24,6 +24,20 @@
   var form = { nombre: leer('truco:nombre') || '', codigo: '', error: '', ocupado: false };
   var salaUrl = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 
+  var VERSION = (document.querySelector('meta[name=version]') || {}).content || '';
+  /** Si el servidor publica una versión más nueva que esta página, recargar (una sola vez por versión). */
+  function revisarVersion(v) {
+    if (!v || !VERSION || VERSION.charAt(0) === '_' || v === VERSION) return;
+    try {
+      if (sessionStorage.getItem('truco:recargado') === v) return;
+      sessionStorage.setItem('truco:recargado', v);
+    } catch (e) { return; }
+    location.reload();
+  }
+  function preguntarVersion() {
+    return fetch('/salud').then(function (r) { return r.json(); }).then(function (d) { revisarVersion(d.version); }).catch(function () {});
+  }
+
   function leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function guardar(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -68,7 +82,17 @@
     guardar('truco:nombre', form.nombre);
     pedir('/api/entrar', { sala: codigo, nombre: form.nombre, token: token }).then(function (r) {
       form.ocupado = false;
-      if (r.error) { form.error = r.error; guardar('truco:sesion:' + codigo, null); return render(); }
+      if (r.error) {
+        form.error = r.error;
+        if (/no existe/.test(r.error)) {
+          guardar('truco:sesion:' + codigo, null);
+          if (token) { // venía a retomar una mesa que ya no está
+            salaUrl = ''; history.replaceState(null, '', location.pathname);
+            form.error = 'Esa mesa ya no existe: se cerró o el juego se actualizó. Creá una nueva.';
+          }
+        }
+        return render();
+      }
       abrirSesion(r);
     });
   }
@@ -94,6 +118,7 @@
     fuente.addEventListener('fuera', function () { cerrarSesion('Te sacaron de la mesa.'); });
     fuente.onerror = function () {
       conectado = false; render();
+      preguntarVersion();
       if (fuente.readyState === 2) {
         // el servidor nos rechazó: ¿sigue existiendo la mesa?
         var s = sesion;
@@ -136,6 +161,7 @@
   function nombreCadena(c) { return c.map(function (x) { return { envido: 'envido', real: 'real envido', falta: 'falta envido' }[x]; }).join(' + '); }
 
   function recibirEstado(nuevo) {
+    revisarVersion(nuevo.version);
     var antes = estado;
     estado = nuevo;
     var g = estado.juego;
@@ -698,7 +724,7 @@
   /* ================= arranque ================= */
 
   // mantiene despierto el hosting gratuito mientras hay una mesa abierta
-  setInterval(function () { if (sesion) fetch('/salud').catch(function () {}); }, 4 * 60 * 1000);
+  setInterval(function () { if (sesion) preguntarVersion(); }, 4 * 60 * 1000);
 
   if (salaUrl) {
     var previa = null;
