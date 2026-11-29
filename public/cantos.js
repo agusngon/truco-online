@@ -19,9 +19,10 @@
   }
 
   /** Cuántas letras hay que cambiar para pasar de a a b (cuenta letras cruzadas como un solo cambio). */
-  function distancia(a, b) {
+  function distancia(a, b, tope) {
     var m = a.length, n = b.length, i, j;
-    if (Math.abs(m - n) > 2) return 3;
+    tope = tope || 2;
+    if (Math.abs(m - n) > tope) return tope + 1;
     var d = [];
     for (i = 0; i <= m; i++) { d[i] = [i]; }
     for (j = 0; j <= n; j++) d[0][j] = j;
@@ -173,6 +174,72 @@
     return r;
   }
 
+  /* ---------- segundo intento: comparar por sonido contra lo que se puede cantar ahora ---------- */
+
+  /** Cómo suena una frase, sin importar cómo se escriba: "en bidón" y "envido" quedan casi iguales. */
+  function sonido(s) {
+    return normalizar(s).replace(/ /g, '')
+      .replace(/h/g, '').replace(/qu/g, 'k').replace(/c([ei])/g, 's$1').replace(/c/g, 'k')
+      .replace(/v/g, 'b').replace(/z/g, 's').replace(/x/g, 's').replace(/ll/g, 'y').replace(/w/g, 'u')
+      .replace(/g([ei])/g, 'j$1').replace(/(.)\1+/g, '$1');
+  }
+
+  var FORMAS = {
+    truco: ['truco'], retruco: ['retruco', 'quiero retruco'], vale4: ['vale cuatro', 'quiero vale cuatro'],
+    envido: ['envido'], real: ['real envido'], falta: ['falta envido'],
+    quiero: ['quiero'], noquiero: ['no quiero'],
+    flor: ['flor'], contraflor: ['contraflor'], resto: ['contraflor al resto', 'al resto'], achico: ['me achico', 'con flor me achico'],
+    mazo: ['al mazo', 'me voy al mazo'],
+  };
+
+  var TODOS = Object.keys(FORMAS);
+
+  /**
+   * Cuando la frase no se entendió como canto: ¿suena casi igual a algo que se puede cantar ahora?
+   * Solo mira lo último que se dijo (hasta 4 palabras) y exige un parecido claro.
+   * @param {string[]} permitidos  cantos válidos en este momento
+   */
+  function adivinar(textoCrudo, permitidos, desde) {
+    var t = normalizar(textoCrudo);
+    if (!t || !permitidos || !permitidos.length) return null;
+    if (interpretar(textoCrudo, desde)) return null; // ya es un canto claro: no convertirlo en otro
+    var pal = t.split(' ');
+    desde = Math.min(desde || 0, pal.length);
+    var fin = pal.length;
+    while (fin > desde && MULETILLA[pal[fin - 1]] && pal[fin - 1] !== 'si') fin--;
+    // De la frase más larga a la más corta: "real en bidón" es real envido, no un envido suelto.
+    for (var largo = Math.min(4, fin - desde); largo >= 1; largo--) {
+      var ini = fin - largo, trozo = pal.slice(ini, fin);
+      var s = sonido(trozo.join(' '));
+      if (s.length < 4) continue;
+      var frenado = false;
+      for (var k = Math.max(desde, ini - 3); k < ini; k++) if (FRENO[pal[k]]) frenado = true;
+      var tieneNo = trozo.indexOf('no') >= 0 || pal[ini - 1] === 'no';
+      var mejor = null, segundo = Infinity;
+      for (var i = 0; i < TODOS.length; i++) {
+        var canto = TODOS[i], formas = FORMAS[canto];
+        if (frenado && !SIN_FRENO[canto]) continue;
+        if (canto === 'quiero' && tieneNo) continue;      // nunca convertir un "no ..." en "quiero"
+        if (canto === 'noquiero' && !tieneNo) continue;   // ni inventar un "no"
+        var nota = Infinity;
+        for (var f = 0; f < formas.length; f++) {
+          var obj = sonido(formas[f]);
+          var tope = obj.length <= 5 ? 1 : 2;
+          var d = distancia(s, obj, tope);
+          if (d <= tope) nota = Math.min(nota, d / obj.length);
+        }
+        if (nota === Infinity) continue;
+        if (!mejor || nota < mejor.nota) { if (mejor) segundo = mejor.nota; mejor = { canto: canto, nota: nota }; }
+        else if (nota < segundo) segundo = nota;
+      }
+      if (!mejor) continue;
+      if (permitidos.indexOf(mejor.canto) < 0) return null; // suena más a un canto que ahora no se puede: no torcerlo hacia otro
+      if (segundo - mejor.nota < 0.08) return null; // dos cantos distintos suenan igual de cerca: no adivinar
+      return { canto: mejor.canto, texto: t, desde: ini, hasta: fin, adivinado: true };
+    }
+    return null;
+  }
+
   var COMO_SE_DICE = {
     truco: 'Truco', retruco: 'Quiero retruco', vale4: 'Quiero vale cuatro',
     envido: 'Envido', real: 'Real envido', falta: 'Falta envido',
@@ -181,5 +248,5 @@
     mazo: 'Me voy al mazo',
   };
 
-  return { interpretar: interpretar, normalizar: normalizar, distancia: distancia, COMO_SE_DICE: COMO_SE_DICE };
+  return { interpretar: interpretar, adivinar: adivinar, sonido: sonido, normalizar: normalizar, distancia: distancia, COMO_SE_DICE: COMO_SE_DICE };
 });

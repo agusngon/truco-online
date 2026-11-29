@@ -347,6 +347,7 @@
     },
     alOir: function (texto) { var el = document.getElementById('dicho'); if (el) el.textContent = texto ? '«' + texto + '»' : ''; },
     alCanto: alCanto,
+    permitidos: function () { var g = estado && estado.juego; return g && estado.fase === 'jugando' ? g.permitidas.filter(function (x) { return x !== 'jugar'; }) : []; },
   });
 
   /* ================= dibujo ================= */

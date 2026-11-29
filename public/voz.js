@@ -29,6 +29,7 @@ window.Voz = (function () {
     alHablar: function () {},
     alOir: function () {},
     alCanto: function () { return false; },
+    permitidos: function () { return []; },
     miId: null,
   };
 
@@ -258,9 +259,6 @@ window.Voz = (function () {
   var usadas = {};      // frase del reconocedor -> palabras ya convertidas en canto
   var timerFrase = null;
   var arranques = [];
-  // Cuánto esperar por si la frase sigue ("quiero..." puede terminar en "retruco").
-  var ESPERA = { quiero: 600, contraflor: 550, truco: 300, envido: 300, noquiero: 250 };
-
   function procesar(k, alternativas, final) {
     var N = window.Cantos.normalizar;
     var ya = usadas[k] || 0;
@@ -269,17 +267,25 @@ window.Voz = (function () {
     cfg.alOir(st.oido, final);
 
     var candidatos = [];
-    alternativas.forEach(function (a) {
-      var c = window.Cantos.interpretar(a, ya);
-      if (c && !candidatos.some(function (x) { return x.canto === c.canto; })) candidatos.push(c);
-    });
+    var sumar = function (c) { if (c && !candidatos.some(function (x) { return x.canto === c.canto; })) candidatos.push(c); };
+    alternativas.forEach(function (a) { sumar(window.Cantos.interpretar(a, ya)); });
+    // segundo intento: lo que suena casi igual a algo que se puede cantar ahora
+    var permitidos = cfg.permitidos();
+    alternativas.forEach(function (a) { sumar(window.Cantos.adivinar(a, permitidos, ya)); });
+
     clearTimeout(timerFrase);
     if (!candidatos.length) return;
     var disparar = function (esFinal) {
       if (cfg.alCanto(candidatos, esFinal)) usadas[k] = Math.max(usadas[k] || 0, candidatos[0].hasta);
     };
-    if (final) disparar(true);
-    else timerFrase = setTimeout(function () { disparar(false); }, ESPERA[candidatos[0].canto] || 350);
+    if (final) { disparar(true); return; }
+    // Frase a medio decir: esperar lo justo por si sigue.
+    var c = candidatos[0];
+    var sigue = (c.canto === 'quiero' && (permitidos.indexOf('retruco') >= 0 || permitidos.indexOf('vale4') >= 0)) ||
+      (c.canto === 'contraflor' && permitidos.indexOf('resto') >= 0);
+    var solo = c.desde - ya <= 1 && !c.adivinado; // el canto es todo lo que dijo
+    var espera = sigue ? 550 : c.adivinado ? 450 : solo ? 90 : 280;
+    timerFrase = setTimeout(function () { disparar(false); }, espera);
   }
 
   function arrancarReco() {
@@ -297,7 +303,7 @@ window.Voz = (function () {
     r.lang = 'es-AR';
     r.continuous = true;
     r.interimResults = true;
-    r.maxAlternatives = 4;
+    r.maxAlternatives = 6;
     r.onstart = function () { st.escuchando = true; st.errorOido = ''; cambio(); };
     r.onresult = function (e) {
       arranques = []; // si escucha, anda

@@ -52,5 +52,27 @@ assert.strictEqual(interpretar('Bueno, truco.', a.hasta), null);
 const b = interpretar('bueno truco dale quiero', a.hasta);
 assert.ok(b && b.canto === 'quiero', 'no tomó el canto nuevo de la misma frase');
 
+// segundo intento por sonido, contra lo que se puede cantar en ese momento
+const { adivinar } = require('../public/cantos');
+const P1 = ['envido', 'real', 'falta', 'truco', 'mazo'];
+const P2 = ['quiero', 'noquiero', 'retruco', 'envido', 'real', 'falta'];
+const P3 = ['quiero', 'noquiero', 'vale4'];
+const porSonido = [
+  [P1, 'en bidón', 'envido'], [P1, 'embudo', 'envido'], [P1, 'he venido', 'envido'], [P1, 'un vídeo', 'envido'],
+  [P1, 'truck', 'truco'], [P1, 'true co', 'truco'], [P1, 'rial en vivo', 'real'], [P1, 'real en bidón', 'real'], [P1, 'falta en vídeo', 'falta'],
+  [P2, 'quiero retrato', 'retruco'], [P2, 'no quiera', 'noquiero'], [P2, 'cuero', 'quiero'],
+  [P3, 'vale cuadro', 'vale4'], [P3, 'bale cuatro', 'vale4'],
+  // no tiene que inventar cantos
+  [P1, 'emilio', null], [P1, 'falta el vidrio', null], [P1, 'hola cómo estás', null], [P1, 'pasame la sal', null], [P1, 'bendito', null],
+  [P1, 'qué calor', null], [P1, 'no cantes en bidón', null], [P3, 'quiero ver el cuadro', null], [[], 'envido', null],
+  [['truco'], 'envido', null], [P2, 'truco', null], [P2, 'trucho', null], [['quiero', 'noquiero', 'retruco'], 'quiero retrato', 'retruco'], [['quiero', 'noquiero'], 'no quiero', 'noquiero'], [['quiero', 'noquiero'], 'no fiero', 'noquiero'],
+];
+for (const [P, frase, esperado] of porSonido) {
+  const directo = interpretar(frase);
+  const r = directo ? (P.includes(directo.canto) ? directo : null) : adivinar(frase, P, 0);
+  const obtuvo = r ? r.canto : null;
+  if (obtuvo !== esperado) { mal++; console.log(`  ✗ por sonido "${frase}" → ${obtuvo} (esperaba ${esperado})`); }
+}
+
 assert.strictEqual(mal, 0, `${mal} frases mal interpretadas`);
-console.log(`OK voz: ${casos.length} frases interpretadas bien.`);
+console.log(`OK voz: ${casos.length + porSonido.length} frases interpretadas bien.`);
