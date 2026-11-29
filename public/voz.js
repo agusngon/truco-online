@@ -37,7 +37,7 @@ window.Voz = (function () {
   var iceEnEspera = new Map();  // id -> [candidatos que llegaron antes que la oferta]
   var iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
   var medidores = new Map();
-  var ultimaVozPropia = 0;
+  var ultimaVozPropia = 0, entreALas = 0;
   var colaSenales = Promise.resolve();
 
   function cambio() { try { cfg.alCambiar(); } catch (e) { console.error(e); } }
@@ -66,7 +66,7 @@ window.Voz = (function () {
         for (var i = 0; i < datos.length; i++) s += datos[i] * datos[i];
         var rms = Math.sqrt(s / datos.length);
         var ahora = Date.now();
-        if (esPropio && rms > 0.012) ultimaVozPropia = ahora;
+        if (esPropio && rms > 0.008) ultimaVozPropia = ahora;
         if (rms > 0.02) hasta = ahora + 450;
         var h = ahora < hasta && !(esPropio && st.silenciado);
         if (h !== hablando) { hablando = h; cfg.alHablar(id, h); }
@@ -191,7 +191,7 @@ window.Voz = (function () {
         return fetch('/api/config').then(function (r) { return r.json(); }).then(function (c) { if (c.iceServers) iceServers = c.iceServers; }).catch(function () {});
       })
       .then(function () {
-        st.enLlamada = true; st.silenciado = false;
+        st.enLlamada = true; st.silenciado = false; entreALas = Date.now(); ultimaVozPropia = 0;
         return anunciarme();
       })
       .then(function () { st.entrando = false; cambio(); })
@@ -240,47 +240,40 @@ window.Voz = (function () {
   /** ¿Hablé yo hace un momento? Sirve para no confundir mi voz con la de los demás saliendo por el parlante. */
   function habloHacePoco() {
     if (!st.enLlamada || !medidores.has(cfg.miId)) return true; // sin llamada no hay cómo saberlo
-    return Date.now() - ultimaVozPropia < 4500;
+    var ahora = Date.now();
+    // si el medidor nunca registró mi voz, no está midiendo bien: no bloquear por eso
+    if (!ultimaVozPropia) return ahora - entreALas > 15000 ? true : false;
+    return ahora - ultimaVozPropia < 6000;
   }
 
   /* ================= reconocimiento de cantos ================= */
 
   var reco = null, sesionReco = 0;
-  var clave = '', base = '', ultimoTexto = '', ultimoCambio = 0, disparado = {}, timerFrase = null;
+  var usadas = {};      // frase del reconocedor -> palabras ya convertidas en canto
+  var timerFrase = null;
   var arranques = [];
+  // Cuánto esperar por si la frase sigue ("quiero..." puede terminar en "retruco").
+  var ESPERA = { quiero: 600, contraflor: 550, truco: 300, envido: 300, noquiero: 250 };
 
   function procesar(k, alternativas, final) {
     var N = window.Cantos.normalizar;
-    var ahora = Date.now();
-    var t = N(alternativas[0]);
-    if (k !== clave) { clave = k; base = ''; ultimoTexto = ''; ultimoCambio = ahora; }
-    if (t !== ultimoTexto) {
-      // si venía callado y ahora sigue hablando, lo nuevo es otra frase
-      if (ultimoTexto && ahora - ultimoCambio > 700 && t.indexOf(ultimoTexto) === 0) base = ultimoTexto;
-      else if (t.indexOf(base) !== 0) base = '';
-      ultimoTexto = t; ultimoCambio = ahora;
-    }
-    var frases = alternativas.map(function (a) {
-      var n = N(a);
-      return (base && n.indexOf(base) === 0 ? n.slice(base.length) : n).trim();
-    }).filter(Boolean);
-    st.oido = frases[0] || '';
+    var ya = usadas[k] || 0;
+    var palabras = N(alternativas[0]).split(' ');
+    st.oido = palabras.slice(-6).join(' ');
     cfg.alOir(st.oido, final);
 
+    var candidatos = [];
+    alternativas.forEach(function (a) {
+      var c = window.Cantos.interpretar(a, ya);
+      if (c && !candidatos.some(function (x) { return x.canto === c.canto; })) candidatos.push(c);
+    });
     clearTimeout(timerFrase);
-    var evaluar = function (esFinal) {
-      var candidatos = [];
-      frases.forEach(function (f) {
-        var c = window.Cantos.interpretar(f);
-        if (c && !candidatos.some(function (x) { return x.canto === c.canto; })) candidatos.push(c);
-      });
-      if (!candidatos.length) return;
-      var marca = k + '|' + base.length;
-      if (disparado[marca]) return;
-      if (cfg.alCanto(candidatos, esFinal)) { disparado[marca] = true; base = ultimoTexto; }
+    if (!candidatos.length) return;
+    var disparar = function (esFinal) {
+      if (cfg.alCanto(candidatos, esFinal)) usadas[k] = Math.max(usadas[k] || 0, candidatos[0].hasta);
     };
-    if (final) evaluar(true);
-    else timerFrase = setTimeout(function () { evaluar(false); }, 650); // un canto corto no espera al final
+    if (final) disparar(true);
+    else timerFrase = setTimeout(function () { disparar(false); }, ESPERA[candidatos[0].canto] || 350);
   }
 
   function arrancarReco() {
@@ -325,7 +318,8 @@ window.Voz = (function () {
       if (reco === r) reco = null;
       st.escuchando = false;
       cambio();
-      if (st.quiereEscuchar) setTimeout(arrancarReco, 300);
+      usadas = {};
+      if (st.quiereEscuchar) setTimeout(arrancarReco, 120);
     };
     reco = r;
     try { r.start(); } catch (e) { reco = null; }

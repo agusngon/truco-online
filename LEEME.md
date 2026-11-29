@@ -55,7 +55,8 @@ A tener en cuenta con el plan gratuito: si nadie usa la página por 15 minutos, 
 
 Detalles que ayudan:
 
-- Hacé una pausa cortita antes de cantar. Una frase larga ("no sé si cantarle truco o esperar") se toma como charla y no dispara nada.
+- Podés cantar en medio de la charla: vale si el canto es lo último que decís ("bueno, a ver... envido") o lo primero ("truco, y a llorar a la iglesia"). Hablar del juego no canta: "no cantes truco" o "no sé si cantarle truco o esperar" no disparan nada.
+- El reconocedor no conoce bien la palabra "envido" y a veces escribe "envío", "en vivo" o "enviado". El juego las toma igual como envido.
 - Solo se acepta lo que se puede cantar en ese momento. Si decís "quiero" y no hay nada para contestar, no pasa nada.
 - Abajo de tus cartas ves en vivo lo que el juego te va escuchando.
 - Las cartas se tiran tocándolas. Todos los cantos también tienen botón, por si la voz falla.
