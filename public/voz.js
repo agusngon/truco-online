@@ -37,7 +37,7 @@ window.Voz = (function () {
   var iceEnEspera = new Map();  // id -> [candidatos que llegaron antes que la oferta]
   var iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
   var medidores = new Map();
-  var ultimaVozPropia = 0, entreALas = 0;
+  var ultimaVozPropia = 0, ultimaVozAjena = 0, entreALas = 0;
   var colaSenales = Promise.resolve();
 
   function cambio() { try { cfg.alCambiar(); } catch (e) { console.error(e); } }
@@ -66,7 +66,8 @@ window.Voz = (function () {
         for (var i = 0; i < datos.length; i++) s += datos[i] * datos[i];
         var rms = Math.sqrt(s / datos.length);
         var ahora = Date.now();
-        if (esPropio && rms > 0.008) ultimaVozPropia = ahora;
+        if (esPropio && rms > 0.005) ultimaVozPropia = ahora;
+        if (!esPropio && rms > 0.02) ultimaVozAjena = ahora;
         if (rms > 0.02) hasta = ahora + 450;
         var h = ahora < hasta && !(esPropio && st.silenciado);
         if (h !== hablando) { hablando = h; cfg.alHablar(id, h); }
@@ -191,7 +192,7 @@ window.Voz = (function () {
         return fetch('/api/config').then(function (r) { return r.json(); }).then(function (c) { if (c.iceServers) iceServers = c.iceServers; }).catch(function () {});
       })
       .then(function () {
-        st.enLlamada = true; st.silenciado = false; entreALas = Date.now(); ultimaVozPropia = 0;
+        st.enLlamada = true; st.silenciado = false; entreALas = Date.now(); ultimaVozPropia = 0; ultimaVozAjena = 0;
         return anunciarme();
       })
       .then(function () { st.entrando = false; cambio(); })
@@ -237,13 +238,18 @@ window.Voz = (function () {
     }
   }
 
-  /** ¿Hablé yo hace un momento? Sirve para no confundir mi voz con la de los demás saliendo por el parlante. */
+  /**
+   * ¿Lo que se escuchó lo dije yo, o salió del parlante?
+   * Solo se duda cuando otro jugador habló hace un instante: si nadie más
+   * estaba hablando, lo que oyó el micrófono fui yo.
+   */
   function habloHacePoco() {
     if (!st.enLlamada || !medidores.has(cfg.miId)) return true; // sin llamada no hay cómo saberlo
     var ahora = Date.now();
+    if (ahora - ultimaVozAjena > 3000) return true;
     // si el medidor nunca registró mi voz, no está midiendo bien: no bloquear por eso
-    if (!ultimaVozPropia) return ahora - entreALas > 15000 ? true : false;
-    return ahora - ultimaVozPropia < 6000;
+    if (!ultimaVozPropia) return ahora - entreALas > 15000;
+    return ahora - ultimaVozPropia < 5000;
   }
 
   /* ================= reconocimiento de cantos ================= */

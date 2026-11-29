@@ -297,7 +297,10 @@
       if (!P.includes(que)) continue;
       if (ahora < (ecoHasta[que] || 0)) return true;            // es el eco de lo que acaba de cantar otro
       if (ahora - (recienCantado[que] || 0) < 1500) return true; // ya lo canté recién
-      if (!Voz.habloHacePoco()) return true;                     // sonó por el parlante, no fui yo
+      if (!Voz.habloHacePoco()) {                                // sonó por el parlante, no fui yo
+        if (final) aviso('Escuché «' + DICE[que] + '» pero no lo canté: me pareció que venía del parlante. Si fuiste vos, decilo de nuevo.');
+        return true;
+      }
       cantar(que);
       aviso('Te escuché: «' + DICE[que] + '»', 'oi');
       return true;
