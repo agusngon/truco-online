@@ -1,0 +1,102 @@
+# Truco online con voz
+
+Truco argentino para jugar a la distancia, de 2, 4 o 6 jugadores. Tiene una llamada de voz adentro de la mesa y reconoce los cantos: decís "envido" y tu jugador canta envido, sin tocar nada.
+
+## Qué trae
+
+- Mesas con código de 4 letras y link de invitación.
+- Equipos de 1, 2 o 3. Si falta gente, se completan con bots.
+- Partidas a 15 o a 30, con flor o sin flor.
+- Envido, real envido, falta envido (y todas sus combinaciones), truco, retruco, vale cuatro, quiero, no quiero, mazo. Con flor: flor, contraflor, contraflor al resto y "con flor me achico".
+- Llamada de voz entre todos los de la mesa, con indicador de quién está hablando.
+- Cantos por voz, con filtro para que no se confunda tu voz con la de tus amigos saliendo por el parlante.
+- Anotador con fósforos y registro de lo que pasó en cada mano.
+- Si se te corta o recargás la página, volvés a tu lugar con tus cartas.
+
+## Probarlo en tu compu
+
+Hace falta tener instalado [Node.js](https://nodejs.org) (versión 18 o más nueva). No hay nada más que instalar.
+
+```
+node server.js
+```
+
+Abrí http://localhost:3000, creá una mesa, sumá un bot y repartí. En `localhost` el micrófono funciona; para jugar con amigos tiene que estar publicado en internet con `https` (el navegador no da el micrófono a páginas sin candado).
+
+## Publicarlo gratis para jugar con amigos
+
+Sirve cualquier hosting que corra Node.js. Estos pasos son para Render, que tiene un plan gratuito:
+
+1. Creá una cuenta en github.com y un repositorio nuevo (por ejemplo `truco-online`).
+2. En el repositorio, elegí subir archivos y arrastrá **todo el contenido** de esta carpeta (`server.js`, `package.json`, las carpetas `lib`, `public` y `test`, etc.). Confirmá la subida.
+3. Creá una cuenta en render.com entrando con tu GitHub.
+4. Creá un servicio nuevo de tipo **Web Service** y elegí ese repositorio.
+5. Si te pregunta: entorno **Node**, comando de build `npm install`, comando de inicio `node server.js`, plan **Free**.
+6. Cuando termine, Render te da una dirección del estilo `https://truco-online-xxxx.onrender.com`. Esa es tu página: creá una mesa y pasales el link de invitación a tus amigos.
+
+A tener en cuenta con el plan gratuito: si nadie usa la página por 15 minutos, el servidor se duerme y la primera vez tarda cerca de un minuto en despertar. Mientras haya una mesa abierta no se duerme. Las mesas viven en la memoria del servidor: si el servidor se reinicia, la partida en curso se pierde.
+
+## Cómo se canta por voz
+
+1. Entrá a la mesa y tocá **Entrar a la llamada**. El navegador te va a pedir permiso para el micrófono.
+2. Los cantos por voz se prenden solos al entrar a la llamada (se pueden apagar con el botón **Cantos por voz**).
+3. Decí el canto como en la mesa de verdad, en una frase corta:
+
+| Decís | Hace |
+|---|---|
+| "truco" | Canta truco |
+| "quiero retruco", "retruco" | Canta retruco |
+| "quiero vale cuatro", "vale cuatro" | Canta vale cuatro |
+| "envido", "real envido", "falta envido" | Canta o sube el envido |
+| "el envido está primero" | Canta envido cuando te cantaron truco |
+| "quiero" / "no quiero" | Contesta el canto pendiente |
+| "flor", "contraflor", "contraflor al resto", "con flor me achico" | Flor (si se juega con flor) |
+| "me voy al mazo" | Te vas al mazo (en tu turno) |
+
+Detalles que ayudan:
+
+- Hacé una pausa cortita antes de cantar. Una frase larga ("no sé si cantarle truco o esperar") se toma como charla y no dispara nada.
+- Solo se acepta lo que se puede cantar en ese momento. Si decís "quiero" y no hay nada para contestar, no pasa nada.
+- Abajo de tus cartas ves en vivo lo que el juego te va escuchando.
+- Las cartas se tiran tocándolas. Todos los cantos también tienen botón, por si la voz falla.
+
+## Limitaciones reales
+
+- **Navegador.** El reconocimiento de voz funciona en Chrome y Edge de escritorio. Firefox no lo tiene, en Brave no funciona, y en celulares suele chocar con la llamada. En esos casos la llamada y el juego andan igual y se canta con los botones.
+- **Auriculares.** Se recomiendan. Sin auriculares el juego igual filtra el eco, pero puede fallar si el volumen está muy alto.
+- **Redes muy cerradas.** El audio va directo de navegador a navegador. En algunas redes (ciertas conexiones de datos móviles o redes de empresa) esa conexión directa no se logra y no se escuchan entre dos jugadores puntuales. La solución es sumar un servidor TURN: se configura con las variables de entorno `TURN_URLS`, `TURN_USERNAME` y `TURN_CREDENTIAL` en el hosting.
+- **Seis jugadores.** Se juega siempre "redondo" (3 contra 3). No está el pica-pica.
+
+## Reglas que usa
+
+- Jerarquía: 1 de espada, 1 de basto, 7 de espada, 7 de oro, los 3, los 2, los 1 falsos, 12, 11, 10, los 7 falsos, 6, 5, 4.
+- Parda en primera: gana quien gane la segunda. Parda en segunda o tercera: gana quien ganó la primera. Tres pardas: gana el mano. Después de una parda vuelve a salir el mismo jugador.
+- Envido: 2. Real envido: 3. Falta envido: lo que le falta para ganar al equipo que va adelante. No querido: lo acumulado antes del último canto (mínimo 1).
+- El envido se canta en la primera, antes de tirar tu carta y antes de que se quiera el truco. Si te cantan truco en la primera, podés contestar con envido.
+- Truco 2, retruco 3, vale cuatro 4. Solo puede subir el equipo que dijo "quiero".
+- Cualquiera del equipo puede contestar un canto.
+- Irse al mazo le da al rival lo que valía la mano; en la primera, sin envido cantado, un punto más.
+- Flor (opcional): 3 puntos. Si el rival también tiene: "con flor me achico" (4 al que cantó), contraflor (6 al mejor; 4 si no se quiere) o contraflor al resto (lo que falta para ganar).
+
+## Ajustes del servidor (variables de entorno)
+
+| Variable | Para qué | Por defecto |
+|---|---|---|
+| `PORT` | Puerto | 3000 |
+| `PAUSA_MANO_MS` | Pausa entre manos | 6500 |
+| `DEMORA_BOT_MS` | Cuánto "piensan" los bots | 1100 |
+| `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` | Servidor TURN para redes cerradas | sin TURN |
+
+## Pruebas
+
+```
+npm test
+```
+
+Juega miles de partidas automáticas contra las reglas, prueba el intérprete de frases y levanta el servidor para jugar partidas completas por red.
+
+## Archivos
+
+- `server.js`: mesas, tiempo real y señalización de la llamada.
+- `lib/truco.js`: las reglas. `lib/bot.js`: los bots.
+- `public/`: la página (`app.js`), la voz (`voz.js`), el intérprete de cantos (`cantos.js`) y el diseño (`estilo.css`).

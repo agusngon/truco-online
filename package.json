@@ -1,0 +1,14 @@
+{
+  "name": "truco-online",
+  "version": "1.0.0",
+  "description": "Truco argentino online de 2, 4 o 6 jugadores, con llamada de voz y cantos reconocidos por voz",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/simular.js && node test/cantos.js && node test/servidor.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
