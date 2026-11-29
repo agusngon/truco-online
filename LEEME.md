@@ -96,6 +96,10 @@ npm test
 
 Juega miles de partidas automáticas contra las reglas, prueba el intérprete de frases y levanta el servidor para jugar partidas completas por red.
 
+## Créditos de los naipes
+
+Las cartas son la "Baraja española completa" de Basquetteur, publicada en [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Baraja_espa%C3%B1ola_completa.png) con licencia Creative Commons Atribución-CompartirIgual (CC BY-SA). Acá están recortadas en una imagen por carta, en `public/cartas/`, y se comparten con esa misma licencia. El crédito también aparece en la pantalla de inicio del juego; hay que mantenerlo.
+
 ## Archivos
 
 - `server.js`: mesas, tiempo real y señalización de la llamada.

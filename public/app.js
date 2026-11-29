@@ -18,6 +18,7 @@
   var hablando = {};      // id -> true
   var ecoHasta = {};      // canto -> hasta cuándo ignorarlo (lo acaba de cantar otro)
   var recienCantado = {}; // canto -> momento (para no repetir)
+  var ultimoHtml = '';
   var cuentaMano = null;  // { clave, total, desde }
   var sonido = leer('truco:sonido') !== 'no';
   var form = { nombre: leer('truco:nombre') || '', codigo: '', error: '', ocupado: false };
@@ -321,24 +322,15 @@
 
   /* ================= dibujo ================= */
 
-  var PIPS = {
-    1: [[50, 50]], 2: [[50, 24], [50, 76]], 3: [[50, 16], [50, 50], [50, 84]],
-    4: [[27, 24], [73, 24], [27, 76], [73, 76]], 5: [[27, 20], [73, 20], [50, 50], [27, 80], [73, 80]],
-    6: [[27, 16], [73, 16], [27, 50], [73, 50], [27, 84], [73, 84]],
-    7: [[27, 14], [73, 14], [50, 32], [27, 50], [73, 50], [27, 86], [73, 86]],
-  };
+  var NOMBRE_NUM = { 1: 'as', 10: 'sota', 11: 'caballo', 12: 'rey' };
   function naipe(carta, clases, estilo) {
     var n = parseInt(carta, 10), p = carta.slice(-1);
-    var fig = { 10: 'sota', 11: 'caballo', 12: 'rey' }[n];
-    var centro;
-    if (fig) centro = '<svg style="--px:50%;--py:40%;--t:72cqw"><use href="#palo-' + p + '"/></svg><em>' + fig + '</em>';
-    else {
-      var t = n === 1 ? '74cqw' : n <= 3 ? '34cqw' : n <= 5 ? '29cqw' : '26cqw';
-      centro = PIPS[n].map(function (xy) { return '<svg style="--px:' + xy[0] + '%;--py:' + xy[1] + '%;--t:' + t + '"><use href="#palo-' + p + '"/></svg>'; }).join('');
-    }
-    return '<div class="naipe p-' + p + ' ' + (clases || '') + '" style="' + (estilo || '') + '" role="img" aria-label="' + n + ' de ' + PALO[p] + '">' +
-      '<span class="num">' + n + '</span><span class="centro">' + centro + '</span><span class="num abajo">' + n + '</span></div>';
+    return '<div class="naipe ' + (clases || '') + '" style="background-image:url(cartas/' + carta + '.webp);' + (estilo || '') + '" role="img" aria-label="' + (NOMBRE_NUM[n] || n) + ' de ' + PALO[p] + '"><b class="indice">' + n + '</b></div>';
   }
+  // que las cartas ya estén cargadas cuando se reparten
+  ['e', 'b', 'o', 'c'].forEach(function (p) { [1, 2, 3, 4, 5, 6, 7, 10, 11, 12].forEach(function (n) { new Image().src = 'cartas/' + n + p + '.webp'; }); });
+  new Image().src = 'cartas/dorso.webp';
+
   function ico(nombre) { return '<svg class="ico" aria-hidden="true"><use href="#ico-' + nombre + '"/></svg>'; }
 
   function cara(j, chica) {
@@ -352,12 +344,15 @@
     var html = barra();
     if (!conectado) html += '<div class="sin-conexion">Se cortó la conexión. Reconectando…</div>';
     html += estado.fase === 'sala' ? renderSala() : renderMesa();
+    if (html === ultimoHtml && app.firstChild) return; // nada cambió: no tocar la pantalla (así no se pierde un clic a medio hacer)
+    ultimoHtml = html;
     app.innerHTML = html;
     var reg = app.querySelector('.registro');
     if (reg) reg.scrollTop = reg.scrollHeight;
   }
 
   function renderInicio() {
+    ultimoHtml = '';
     var invitado = !!salaUrl;
     var foco = document.activeElement && document.activeElement.id;
     app.innerHTML =
@@ -380,7 +375,8 @@
           '<button class="boton" type="button" data-a="entrar-codigo"' + (form.ocupado ? ' disabled' : '') + '>Entrar</button></div>') +
       (form.error ? '<p class="error-form" role="alert">' + esc(form.error) + '</p>' : '') +
       '<p class="nota">De 2, 4 o 6 jugadores. La llamada y los cantos por voz andan mejor en Chrome o Edge, en la compu.</p>' +
-      '</form></div>';
+      '</form></div>' +
+      '<p class="creditos">Naipes: <a href="https://commons.wikimedia.org/wiki/File:Baraja_espa%C3%B1ola_completa.png" target="_blank" rel="noopener">Baraja española completa</a>, de Basquetteur (Wikimedia Commons), licencia CC BY-SA. Recortados en cartas sueltas.</p>';
     if (foco) { var el = document.getElementById(foco); if (el) { el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} } }
   }
 

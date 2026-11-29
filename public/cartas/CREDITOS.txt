@@ -1,0 +1,10 @@
+Las imágenes de esta carpeta salen de "Baraja española completa.png",
+obra de Basquetteur publicada en Wikimedia Commons:
+https://commons.wikimedia.org/wiki/File:Baraja_espa%C3%B1ola_completa.png
+
+Licencia: Creative Commons Atribución-CompartirIgual (CC BY-SA). Los términos
+exactos y la versión de la licencia están en la página del archivo.
+
+Cambios hechos: la lámina original se recortó en una imagen por carta
+(las 40 cartas que usa el truco y el dorso) y se guardó en formato WebP.
+Estas imágenes recortadas se comparten bajo la misma licencia.

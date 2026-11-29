@@ -80,6 +80,8 @@ h1, h2, h3, p { margin: 0; }
 .entrada .codigo { text-transform: uppercase; letter-spacing: .2em; font-weight: 700; }
 .entrada .nota { font-size: .92rem; color: #6d5e49; margin-top: 1rem; }
 .error-form { color: #a52a14; font-weight: 600; margin-top: .8rem; }
+.creditos { text-align: center; font-size: .82rem; color: var(--crema-apagada); padding: 0 1rem 1.2rem; margin-top: -2.5rem; }
+.creditos a { color: inherit; }
 
 /* ---------- barra de arriba ---------- */
 .barra { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; padding: .6rem clamp(.7rem, 2vw, 1.4rem); background: rgba(0, 0, 0, .28); border-bottom: 1px solid rgba(0, 0, 0, .4); }
@@ -136,7 +138,7 @@ h1, h2, h3, p { margin: 0; }
 .asiento .nombre { font-weight: 700; font-size: .92rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(29, 22, 18, .78); padding: .05em .55em; border-radius: 99px; }
 .asiento .marcas { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem; align-items: center; min-height: 15px; font-size: .74rem; font-weight: 600; color: var(--crema-apagada); }
 .asiento .dorsos { display: flex; gap: 2px; }
-.asiento .dorsos i { width: 9px; height: 14px; border-radius: 2px; background: repeating-linear-gradient(45deg, #1e3a5c 0 2px, #5b8fc7 2px 4px); box-shadow: 0 0 0 1px var(--crema); }
+.asiento .dorsos i { width: 10px; height: 15px; border-radius: 2px; background: url(cartas/dorso.webp) center / cover; box-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
 .asiento .es-mano { background: var(--oro); color: var(--tinta); border-radius: 4px; padding: 0 .35em; }
 .asiento.turno .cara { box-shadow: 0 0 0 3px var(--madera), 0 0 0 6px var(--oro), 0 0 18px var(--oro); }
 .asiento.turno .nombre { background: var(--oro); color: var(--tinta); }
@@ -146,7 +148,7 @@ h1, h2, h3, p { margin: 0; }
 .asiento.yo.turno .nombre { background: var(--oro); }
 
 .jugadas { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); display: flex; z-index: 1; }
-.jugadas .naipe { margin-left: calc(var(--naipe-w) * -.42); box-shadow: 0 2px 5px rgba(0, 0, 0, .45); }
+.jugadas .naipe { margin-left: calc(var(--naipe-w) * -.36); box-shadow: 0 2px 5px rgba(0, 0, 0, .45); }
 .jugadas .naipe:first-child { margin-left: 0; }
 .jugadas .naipe.gano { box-shadow: 0 0 0 3px var(--oro), 0 2px 8px rgba(0, 0, 0, .5); z-index: 1; }
 .jugadas .naipe.perdio { filter: brightness(.72) saturate(.7); }
@@ -163,22 +165,12 @@ h1, h2, h3, p { margin: 0; }
 @keyframes globo { 0% { opacity: 0; scale: .4; } 7% { opacity: 1; scale: 1.12; } 12% { scale: 1; } 85% { opacity: 1; } 100% { opacity: 0; scale: .96; } }
 
 /* ---------- naipes ---------- */
-.naipe { position: relative; flex: none; width: var(--naipe-w); aspect-ratio: 62 / 96; border-radius: calc(var(--naipe-w) * .085); background: #fdf8ea; color: var(--tinta); box-shadow: 0 2px 6px rgba(0, 0, 0, .4); user-select: none; container-type: inline-size; }
-.naipe::before { /* la "pinta": el marco cortado dice el palo, como en la baraja de verdad */
-  content: ''; position: absolute; inset: 5.5% 7%; border: solid #2b2a33; border-width: 0 1.5px;
-  background: var(--pinta) top / 100% 1.5px no-repeat, var(--pinta) bottom / 100% 1.5px no-repeat;
-  --c: #2b2a33; --pinta: linear-gradient(90deg, var(--c), var(--c));
-}
-.naipe.p-c::before { --pinta: linear-gradient(90deg, var(--c) 0 43%, transparent 43% 57%, var(--c) 57%); }
-.naipe.p-e::before { --pinta: linear-gradient(90deg, var(--c) 0 27%, transparent 27% 38%, var(--c) 38% 62%, transparent 62% 73%, var(--c) 73%); }
-.naipe.p-b::before { --pinta: linear-gradient(90deg, var(--c) 0 20%, transparent 20% 29%, var(--c) 29% 45.5%, transparent 45.5% 54.5%, var(--c) 54.5% 71%, transparent 71% 80%, var(--c) 80%); }
-.naipe .num { position: absolute; left: 12%; top: 7.5%; font-weight: 700; font-size: 21cqw; line-height: 1; background: #fdf8ea; padding: 0 3cqw 1cqw 0; }
-.naipe .num.abajo { left: auto; top: auto; right: 12%; bottom: 7.5%; transform: rotate(180deg); }
-.naipe .centro { position: absolute; inset: 21% 12% 21%; }
-.naipe .centro svg { position: absolute; left: var(--px); top: var(--py); width: var(--t); height: var(--t); transform: translate(-50%, -50%); }
-.naipe .centro em { position: absolute; left: 0; right: 0; bottom: -3%; text-align: center; font-style: normal; font-weight: 700; font-size: 13.5cqw; }
-.naipe.dorso { background: repeating-linear-gradient(45deg, #1e3a5c 0 4px, #325f93 4px 8px); box-shadow: inset 0 0 0 3px #fdf8ea, 0 2px 6px rgba(0, 0, 0, .4); }
-.naipe.dorso::before { display: none; }
+/* Baraja española de Basquetteur (Wikimedia Commons, CC BY-SA): una imagen por carta en /cartas */
+.naipe { position: relative; flex: none; width: var(--naipe-w); aspect-ratio: 208 / 319; border-radius: calc(var(--naipe-w) * .065); background: center / 100% 100% no-repeat; box-shadow: 0 2px 6px rgba(0, 0, 0, .4); user-select: none; }
+.naipe.dorso { background-image: url(cartas/dorso.webp); }
+.naipe .indice { display: none; }
+/* en la mesa las cartas son chicas: un numerito ayuda a leerlas de un vistazo */
+.jugadas .naipe .indice { display: grid; place-items: center; position: absolute; left: -5px; top: -5px; min-width: 19px; height: 19px; padding: 0 4px; border-radius: 10px; background: var(--tinta); color: var(--crema); font-size: .74rem; font-weight: 700; line-height: 1; box-shadow: 0 0 0 1.5px var(--crema); }
 
 /* ---------- mi mano y los cantos ---------- */
 .cartel { text-align: center; min-height: 2.5em; display: grid; place-items: center; padding: .2rem .6rem; font-size: 1.08rem; font-weight: 600; }
@@ -212,7 +204,7 @@ h1, h2, h3, p { margin: 0; }
 .resumen ul { list-style: none; padding: 0; margin: .6rem 0; }
 .resumen li { padding: .12rem 0; }
 .resumen li b { font-weight: 700; }
-.resumen .muestra { display: flex; justify-content: center; align-items: center; gap: .35rem; margin: .5rem 0; --naipe-w: 44px; flex-wrap: wrap; }
+.resumen .muestra { display: flex; justify-content: center; align-items: center; gap: .35rem; margin: .5rem 0; --naipe-w: 58px; flex-wrap: wrap; }
 .resumen .muestra span { margin-right: .4rem; font-weight: 600; }
 .resumen .boton { background: var(--tinta); color: var(--crema); margin: .3rem .2rem 0; }
 .resumen .boton.oro { background: var(--oro); color: var(--tinta); }
