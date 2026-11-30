@@ -125,6 +125,39 @@ h1, h2, h3, p { margin: 0; }
 .cara.chica { width: 32px; height: 32px; font-size: .95rem; box-shadow: none; }
 .cara .mic { position: absolute; right: -5px; bottom: -5px; width: 19px; height: 19px; border-radius: 50%; background: var(--tinta); color: var(--crema); padding: 2px; }
 [data-jug].habla .cara { box-shadow: 0 0 0 3px var(--madera), 0 0 0 6px #7fe08a, 0 0 16px #7fe08a; }
+.cara { padding: 3px; }
+.cara img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+.cara .es-bot { position: absolute; left: -6px; top: -6px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--crema); box-shadow: 0 0 0 1.5px var(--tinta); }
+.cara.chica { width: 40px; height: 40px; padding: 2.5px; }
+.cara.chica .es-bot { width: 16px; height: 16px; font-size: 10px; left: -4px; top: -4px; }
+.asiento .cara { width: 64px; height: 64px; }
+
+/* ---------- personajes ---------- */
+.retrato-grande { flex: none; display: block; width: 84px; height: 84px; border-radius: 50%; padding: 4px; background: var(--tinta); box-shadow: 0 6px 16px rgba(0, 0, 0, .35); }
+.retrato-grande img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+.personajes { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: .45rem; }
+.personaje { position: relative; border: 0; padding: 0; background: none; border-radius: 50%; aspect-ratio: 1; transition: transform .1s; }
+.personaje img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+.personaje:hover:not(:disabled) { transform: scale(1.08); }
+.personaje.elegido { box-shadow: 0 0 0 3px var(--crema), 0 0 0 6px var(--tinta); transform: scale(1.06); z-index: 1; }
+.personaje:disabled { cursor: not-allowed; }
+.personaje:disabled img { filter: grayscale(1) brightness(.6); }
+.personaje .dueno { position: absolute; left: 50%; bottom: -3px; transform: translateX(-50%); max-width: 110%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .66rem; font-weight: 700; background: var(--tinta); color: var(--crema); border-radius: 6px; padding: 0 .3em; }
+
+.entrada .quien { display: flex; align-items: center; gap: 1rem; }
+.entrada .quien > div { flex: 1; min-width: 0; }
+.entrada .quien label { margin-top: 0; }
+.entrada .sos { margin-top: .35rem; font-size: .95rem; color: #6d5e49; }
+.entrada .sos b { color: var(--tinta); }
+.entrada .elegi { font-weight: 600; margin: 1rem 0 .5rem; }
+.entrada .personajes { grid-template-columns: repeat(6, 1fr); gap: .5rem; }
+
+.mi-personaje { display: flex; align-items: center; gap: 1rem; margin: 0 0 1rem; }
+.mi-personaje .retrato-grande { width: 72px; height: 72px; background: var(--crema); }
+.mi-personaje p { font-size: 1.15rem; }
+.mi-personaje b { color: var(--oro); }
+.sala-espera .personajes { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); margin-bottom: 1.4rem; padding: .9rem; border-radius: 14px; background: rgba(0, 0, 0, .25); }
+.sala-espera .personaje.elegido { box-shadow: 0 0 0 3px var(--madera), 0 0 0 6px var(--oro); }
 
 /* ---------- mesa ---------- */
 .juego { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 1rem; max-width: 1240px; margin: 0 auto; padding: .8rem clamp(.5rem, 1.6vw, 1.2rem) 1.5rem; }
@@ -134,7 +167,7 @@ h1, h2, h3, p { margin: 0; }
 .apuesta { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; font-family: var(--cartel); color: rgba(251, 243, 223, .5); font-size: clamp(.8rem, 1.8vw, 1.05rem); line-height: 1.1; pointer-events: none; white-space: nowrap; }
 .apuesta small { display: block; font-family: var(--texto); font-weight: 600; font-size: .78em; }
 
-.asiento { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: .15rem; width: 112px; text-align: center; z-index: 2; }
+.asiento { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: .15rem; width: 136px; text-align: center; z-index: 2; }
 .asiento .nombre { font-weight: 700; font-size: .92rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(29, 22, 18, .78); padding: .05em .55em; border-radius: 99px; }
 .asiento .marcas { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem; align-items: center; min-height: 15px; font-size: .74rem; font-weight: 600; color: var(--crema-apagada); }
 .asiento .dorsos { display: flex; gap: 2px; }
@@ -254,6 +287,7 @@ h1, h2, h3, p { margin: 0; }
   .asiento { width: 86px; }
   .asiento .nombre { font-size: .82rem; }
   .cara { width: 38px; height: 38px; font-size: 1rem; }
+  .asiento .cara { width: 48px; height: 48px; }
   .barra .marca { display: none; }
   .barra { gap: .4rem; padding: .45rem .5rem; }
   .barra .boton.chico { font-size: .82rem; padding: .38em .6em; }
@@ -263,6 +297,8 @@ h1, h2, h3, p { margin: 0; }
 @media (max-width: 720px) {
   .inicio { grid-template-columns: 1fr; padding: 4vh 6vw; gap: 2rem; }
   .inicio .abanico { display: none; }
+  .entrada .personajes { grid-template-columns: repeat(5, 1fr); }
+  .creditos { margin-top: 0; }
   .equipos { grid-template-columns: 1fr; }
   .equipo { min-height: 0; }
   .boton.canto { font-size: .98rem; padding: .6em .8em; }

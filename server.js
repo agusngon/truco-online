@@ -14,6 +14,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { Truco } = require('./lib/truco');
 const { decidir } = require('./lib/bot');
+const PERSONAJES = require('./public/personajes');
+const IDS_PERSONAJES = new Set(PERSONAJES.map((p) => p.id));
 
 const PUERTO = process.env.PORT || 3000;
 const PUBLICO = path.join(__dirname, 'public');
@@ -24,7 +26,7 @@ const MAX_SALAS = 2000;
 // Huella de lo que hay publicado: cambia con cada actualización del juego.
 const VERSION = (() => {
   const h = crypto.createHash('sha1');
-  for (const f of ['index.html', 'app.js', 'voz.js', 'cantos.js', 'estilo.css']) {
+  for (const f of ['index.html', 'app.js', 'voz.js', 'cantos.js', 'estilo.css', 'personajes.js']) {
     try { h.update(fs.readFileSync(path.join(PUBLICO, f))); } catch (_) { /* */ }
   }
   return h.digest('hex').slice(0, 8);
@@ -80,10 +82,19 @@ function crearSala() {
   return sala;
 }
 
-function agregarJugador(sala, nombre, bot = false) {
+/** El personaje pedido si está libre en la mesa; si no, uno libre al azar. */
+function personajeLibre(sala, pedido, excepto) {
+  const usados = new Set(sala.jugadores.filter((p) => p !== excepto).map((p) => p.personaje));
+  if (IDS_PERSONAJES.has(pedido) && !usados.has(pedido)) return pedido;
+  const libres = PERSONAJES.map((p) => p.id).filter((id) => !usados.has(id));
+  return libres[crypto.randomInt(libres.length)];
+}
+
+function agregarJugador(sala, nombre, bot = false, personaje = null) {
   const enEquipo = (e) => sala.jugadores.filter((j) => j.equipo === e).length;
   const j = {
     id: idNuevo(4), token: idNuevo(16), nombre: limpiarNombre(nombre), bot,
+    personaje: personajeLibre(sala, personaje, null),
     equipo: enEquipo(0) <= enEquipo(1) ? 0 : 1,
     asiento: null, conexiones: new Set(), enLlamada: false, timerCaida: null,
   };
@@ -103,7 +114,7 @@ function estadoPara(sala, j) {
     ajustes: sala.ajustes,
     jugadores: sala.jugadores.map((p) => ({
       id: p.id, nombre: p.nombre, bot: p.bot, equipo: p.equipo, asiento: p.asiento,
-      conectado: conectado(p), enLlamada: p.enLlamada,
+      conectado: conectado(p), enLlamada: p.enLlamada, personaje: p.personaje,
     })),
     juego: sala.juego ? sala.juego.vista(j.asiento === null ? -1 : j.asiento) : null,
     proximaMano: sala.proximaMano,
@@ -259,6 +270,14 @@ function accion(sala, j, m) {
       g.siguienteMano();
       return { ok: true };
     }
+    case 'personaje': {
+      const pedido = String(m.personaje || '');
+      if (!IDS_PERSONAJES.has(pedido)) return { error: 'No conozco ese personaje' };
+      const quien = sala.jugadores.find((p) => p !== j && p.personaje === pedido);
+      if (quien) return { error: `Ese personaje ya lo eligió ${quien.nombre}` };
+      j.personaje = pedido;
+      return { ok: true };
+    }
     case 'llamada': {
       j.enLlamada = !!m.dentro;
       const pares = j.enLlamada ? sala.jugadores.filter((p) => p !== j && p.enLlamada && conectado(p) && !p.bot).map((p) => p.id) : [];
@@ -329,7 +348,7 @@ const servidor = http.createServer(async (req, res) => {
       const m = await leerCuerpo(req);
       if (salas.size >= MAX_SALAS) return json(res, 503, { error: 'Hay demasiadas mesas abiertas, probá en un rato' });
       const sala = crearSala();
-      const j = agregarJugador(sala, m.nombre);
+      const j = agregarJugador(sala, m.nombre, false, m.personaje);
       return json(res, 200, { sala: sala.codigo, token: j.token, id: j.id });
     }
 
@@ -350,7 +369,7 @@ const servidor = http.createServer(async (req, res) => {
         if (sala.jugadores.length >= 6) return json(res, 409, { error: 'La mesa está completa (6 jugadores)' });
         let final = nombre, k = 2;
         while (sala.jugadores.some((p) => p.nombre.toLowerCase() === final.toLowerCase())) final = `${nombre.slice(0, 14)} ${k++}`;
-        j = agregarJugador(sala, final);
+        j = agregarJugador(sala, final, false, m.personaje);
       }
       if (j.fueHumano) { j.bot = false; j.fueHumano = false; }
       difundir(sala);

@@ -22,6 +22,13 @@
   var cuentaMano = null;  // { clave, total, desde }
   var sonido = leer('truco:sonido') !== 'no';
   var form = { nombre: leer('truco:nombre') || '', codigo: '', error: '', ocupado: false };
+  var PERSONAJES = window.Personajes || [];
+  var NOMBRE_PERSONAJE = {};
+  PERSONAJES.forEach(function (p) { NOMBRE_PERSONAJE[p.id] = p.nombre; new Image().src = 'personajes/' + p.id + '.svg'; });
+  form.personaje = leer('truco:personaje');
+  if (!NOMBRE_PERSONAJE[form.personaje] && PERSONAJES.length) form.personaje = PERSONAJES[Math.floor(Math.random() * PERSONAJES.length)].id;
+  var eligiendo = false;       // el selector de personaje abierto en la sala de espera
+  var avisePersonaje = false;  // ya avisé que el personaje elegido estaba tomado
   var salaUrl = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 
   var VERSION = (document.querySelector('meta[name=version]') || {}).content || '';
@@ -67,7 +74,7 @@
     if (form.ocupado || faltaNombre()) return;
     form.ocupado = true; form.error = '';
     guardar('truco:nombre', form.nombre);
-    pedir('/api/crear', { nombre: form.nombre }).then(function (r) {
+    pedir('/api/crear', { nombre: form.nombre, personaje: form.personaje }).then(function (r) {
       form.ocupado = false;
       if (r.error) { form.error = r.error; return render(); }
       abrirSesion(r);
@@ -80,7 +87,7 @@
     if (codigo.length !== 4) { form.error = 'El código de la mesa tiene 4 letras.'; return render(); }
     form.ocupado = true; form.error = '';
     guardar('truco:nombre', form.nombre);
-    pedir('/api/entrar', { sala: codigo, nombre: form.nombre, token: token }).then(function (r) {
+    pedir('/api/entrar', { sala: codigo, nombre: form.nombre, token: token, personaje: form.personaje }).then(function (r) {
       form.ocupado = false;
       if (r.error) {
         form.error = r.error;
@@ -172,6 +179,13 @@
       var callado = primerEstado;
       evs.forEach(function (ev) { if (ev.id > ultimoEvento) { procesarEvento(ev, callado); ultimoEvento = ev.id; } });
       if (!callado && antes && antes.juego && !antes.juego.permitidas.includes('jugar') && g.permitidas.includes('jugar')) sonar('turno');
+    }
+    if (!avisePersonaje) {
+      avisePersonaje = true;
+      var mio = yo();
+      if (mio && mio.personaje && mio.personaje !== form.personaje && NOMBRE_PERSONAJE[form.personaje]) {
+        aviso(NOMBRE_PERSONAJE[form.personaje] + ' ya estaba en la mesa. Te tocó ' + NOMBRE_PERSONAJE[mio.personaje] + '; podés cambiarlo.');
+      }
     }
     primerEstado = false;
     Voz.sincronizar(estado.jugadores, estado.yo);
@@ -363,10 +377,27 @@
 
   function ico(nombre) { return '<svg class="ico" aria-hidden="true"><use href="#ico-' + nombre + '"/></svg>'; }
 
+  function retrato(id) {
+    return NOMBRE_PERSONAJE[id] ? '<img src="personajes/' + id + '.svg" alt="" draggable="false">' : '';
+  }
+
   function cara(j, chica) {
-    var inicial = j.bot ? '🤖' : esc((j.nombre || '?').trim().charAt(0).toUpperCase());
-    return '<span class="cara e' + j.equipo + (chica ? ' chica' : '') + '">' + inicial +
+    var dentro = retrato(j.personaje) || esc((j.nombre || '?').trim().charAt(0).toUpperCase());
+    return '<span class="cara e' + j.equipo + (chica ? ' chica' : '') + '" title="' + esc(NOMBRE_PERSONAJE[j.personaje] || '') + '">' + dentro +
+      (j.bot ? '<span class="es-bot" aria-label="bot">🤖</span>' : '') +
       (j.enLlamada ? '<svg class="mic" aria-label="en la llamada"><use href="#ico-mic"/></svg>' : '') + '</span>';
+  }
+
+  /** Grilla de personajes. ocupados: id -> nombre de quien lo tiene. */
+  function selector(elegido, ocupados) {
+    ocupados = ocupados || {};
+    return '<div class="personajes" role="radiogroup" aria-label="Personajes">' + PERSONAJES.map(function (p) {
+      var dueno = ocupados[p.id], mio = p.id === elegido;
+      return '<button type="button" class="personaje' + (mio ? ' elegido' : '') + '" role="radio" aria-checked="' + mio + '" data-a="elegir-personaje" data-id="' + p.id + '"' +
+        (dueno && !mio ? ' disabled title="Lo tiene ' + esc(dueno) + '"' : ' title="' + esc(p.nombre) + '"') + '>' +
+        '<img src="personajes/' + p.id + '.svg" alt="' + esc(p.nombre) + '" draggable="false">' +
+        (dueno && !mio ? '<span class="dueno">' + esc(dueno) + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
   }
 
   function render() {
@@ -393,8 +424,11 @@
       '</div>' +
       '<form class="entrada" novalidate>' +
       '<h2>' + (invitado ? 'Te invitaron a la mesa ' + esc(salaUrl) : 'Sentate a la mesa') + '</h2>' +
+      '<div class="quien"><span class="retrato-grande">' + retrato(form.personaje) + '</span><div>' +
       '<label for="nombre">Tu nombre</label>' +
       '<input id="nombre" maxlength="16" autocomplete="nickname" placeholder="Como te dicen" value="' + esc(form.nombre) + '">' +
+      '<p class="sos">Sos <b>' + esc(NOMBRE_PERSONAJE[form.personaje] || '') + '</b></p></div></div>' +
+      '<p class="elegi">Elegí tu personaje</p>' + selector(form.personaje) +
       (invitado
         ? '<button class="boton oro" type="submit" data-a="entrar-invitado"' + (form.ocupado ? ' disabled' : '') + '>Entrar a la mesa</button>' +
           '<p class="o"><button type="button" class="boton liso chico" style="color:#1d1612;box-shadow:inset 0 0 0 1.5px #c9b993;width:auto;margin:0" data-a="sin-invitacion">Mejor crear otra mesa</button></p>'
@@ -436,6 +470,15 @@
     var h = '<section class="sala-espera">';
     h += '<h1>Armen los equipos</h1>';
     h += '<div class="invita"><span>Pasales este link a tus amigos:</span><span class="link">' + esc(link) + '</span><button class="boton oro chico" data-a="copiar">Copiar</button></div>';
+    var mio = yo();
+    if (mio) {
+      var ocupados = {};
+      estado.jugadores.forEach(function (j) { if (j.id !== estado.yo && j.personaje) ocupados[j.personaje] = j.nombre; });
+      h += '<div class="mi-personaje"><span class="retrato-grande">' + retrato(mio.personaje) + '</span>' +
+        '<p>Sos <b>' + esc(NOMBRE_PERSONAJE[mio.personaje] || '') + '</b></p>' +
+        '<button class="boton liso chico" data-a="cambiar-personaje" aria-expanded="' + eligiendo + '">' + (eligiendo ? 'Listo' : 'Cambiar personaje') + '</button></div>';
+      if (eligiendo) h += selector(mio.personaje, ocupados);
+    }
     h += '<div class="equipos">';
     [0, 1].forEach(function (e) {
       var lista = estado.jugadores.filter(function (j) { return j.equipo === e; });
@@ -690,6 +733,12 @@
     e.preventDefault();
     switch (a) {
       case 'entrar-codigo': entrar(form.codigo); break;
+      case 'elegir-personaje':
+        form.personaje = el.dataset.id; guardar('truco:personaje', form.personaje);
+        if (sesion && estado) accion({ tipo: 'personaje', personaje: el.dataset.id });
+        else renderInicio();
+        break;
+      case 'cambiar-personaje': eligiendo = !eligiendo; render(); break;
       case 'sin-invitacion': salaUrl = ''; form.error = ''; history.replaceState(null, '', location.pathname); render(); break;
       case 'copiar': {
         var link = location.origin + location.pathname + '?sala=' + estado.sala;

@@ -1,0 +1,613 @@
+"""
+Dibuja los personajes del truco: un retrato SVG por personaje en public/personajes/.
+Correr con:  python3 herramientas/personajes.py
+
+Cada retrato se arma con piezas comunes (cabeza, ojos, boca...) más lo propio
+de cada personaje (pelo, sombrero, ropa). Todos son personajes inventados.
+"""
+import json
+import os
+
+T = '#2a1a12'  # tinta de los contornos
+AQUI = os.path.dirname(os.path.abspath(__file__))
+SALIDA = os.path.join(AQUI, '..', 'public', 'personajes')
+
+
+def S(w=2.6):
+    return f'stroke="{T}" stroke-width="{w}" stroke-linejoin="round" stroke-linecap="round"'
+
+
+PIEL = {  # (color, sombra)
+    'claro': ('#f8d8b9', '#e8b994'),
+    'rosado': ('#f6c3a5', '#e2a183'),
+    'medio': ('#e2ab80', '#c98f63'),
+    'trigueno': ('#c4885b', '#a86d43'),
+    'oscuro': ('#8b5737', '#714329'),
+}
+HOMBROS = 'M10 124 C12 103 31 93 60 93 C89 93 108 103 110 124 Z'
+
+
+def hombros(color, w=2.6):
+    return f'<path d="{HOMBROS}" fill="{color}" {S(w)}/>'
+
+
+def cuello(p):
+    return f'<path d="M50 74 L50 97 Q60 102 70 97 L70 74 Z" fill="{p[1]}" {S()}/>'
+
+
+def escote(p, forma='v'):
+    if forma == 'v':
+        return f'<path d="M48 94 L60 108 L72 94 Q60 98 48 94 Z" fill="{p[1]}" {S()}/>'
+    return f'<path d="M46 94 Q60 106 74 94 Q60 98 46 94 Z" fill="{p[1]}" {S()}/>'
+
+
+def cabeza(p, rx=26, ry=30, cy=58, orejas=True):
+    out = ''
+    if orejas:
+        for s in (-1, 1):
+            out += f'<ellipse cx="{60 + s * rx}" cy="{cy + 4}" rx="5.2" ry="7.2" fill="{p[0]}" {S()}/>'
+    out += f'<ellipse cx="60" cy="{cy}" rx="{rx}" ry="{ry}" fill="{p[0]}" {S()}/>'
+    return out
+
+
+def nube(circulos, color, w=2.6):
+    """Varios círculos que forman una sola mancha con borde (pelo con rulos, plumas)."""
+    a = ''.join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{color}" {S(w)}/>' for x, y, r in circulos)
+    b = ''.join(f'<circle cx="{x}" cy="{y}" r="{r - w / 2}" fill="{color}"/>' for x, y, r in circulos)
+    return a + b
+
+
+def ojos(tipo='punto', iris=T, y=58, dx=10.5, mira=0):
+    out = ''
+    for s in (-1, 1):
+        x = 60 + s * dx
+        if tipo == 'punto':
+            out += f'<circle cx="{x + mira}" cy="{y}" r="3.4" fill="{T}"/><circle cx="{x + mira + 1.1}" cy="{y - 1.2}" r="1.1" fill="#fff"/>'
+        elif tipo in ('grande', 'pestana'):
+            out += f'<ellipse cx="{x}" cy="{y}" rx="5.4" ry="6.2" fill="#fff" {S(2.2)}/>'
+            out += f'<circle cx="{x + mira}" cy="{y + .8}" r="3.3" fill="{iris}"/><circle cx="{x + mira}" cy="{y + .8}" r="1.6" fill="{T}"/>'
+            out += f'<circle cx="{x + mira + 1.2}" cy="{y - .6}" r="1.1" fill="#fff"/>'
+            if tipo == 'pestana':
+                out += f'<path d="M{x - 6} {y - 1} Q{x} {y - 9} {x + 6} {y - 1}" fill="none" {S(3.2)}/>'
+                out += f'<path d="M{x + s * 5} {y - 4} L{x + s * 8.5} {y - 7.5} M{x + s * 2} {y - 6.5} L{x + s * 4} {y - 10.5}" fill="none" {S(2)}/>'
+        elif tipo == 'feliz':
+            out += f'<path d="M{x - 5} {y + 1.5} Q{x} {y - 5} {x + 5} {y + 1.5}" fill="none" {S(3)}/>'
+        elif tipo == 'cerrados':
+            out += f'<path d="M{x - 5} {y} Q{x} {y + 4.5} {x + 5} {y}" fill="none" {S(3)}/>'
+        elif tipo == 'canchero':
+            out += f'<path d="M{x - 5.5} {y - 1} Q{x} {y + 7} {x + 5.5} {y - 1} Z" fill="#fff" {S(2.2)}/>'
+            out += f'<circle cx="{x + mira}" cy="{y + 1.6}" r="2.5" fill="{T}"/>'
+            out += f'<path d="M{x - 6.5} {y - 1.2} L{x + 6.5} {y - 1.2}" {S(3.2)}/>'
+    return out
+
+
+def cejas(tipo='normal', color=T, y=48, dx=10.5):
+    out = ''
+    for s in (-1, 1):
+        x = 60 + s * dx
+        if tipo == 'normal':
+            out += f'<path d="M{x - 5} {y + 1} Q{x} {y - 2} {x + 5} {y + 1}" fill="none" stroke="{color}" stroke-width="3" stroke-linecap="round"/>'
+        elif tipo == 'gruesa':
+            out += f'<path d="M{x - 6} {y + 1.5} Q{x} {y - 2.5} {x + 6} {y + 1}" fill="none" stroke="{color}" stroke-width="5" stroke-linecap="round"/>'
+        elif tipo == 'finas':
+            out += f'<path d="M{x - 6} {y + 1} Q{x} {y - 4} {x + 6} {y}" fill="none" stroke="{color}" stroke-width="2.2" stroke-linecap="round"/>'
+        elif tipo == 'arriba':
+            out += f'<path d="M{x - 5} {y - 1} Q{x} {y - 7} {x + 5} {y - 2}" fill="none" stroke="{color}" stroke-width="3" stroke-linecap="round"/>'
+        elif tipo == 'picara':
+            dy = -5 if s < 0 else 0
+            out += f'<path d="M{x - 5} {y + 1 + dy} Q{x} {y - 3 + dy} {x + 5} {y + 1 + dy}" fill="none" stroke="{color}" stroke-width="3" stroke-linecap="round"/>'
+        elif tipo == 'pobladas':
+            out += f'<ellipse cx="{x + s * 1}" cy="{y}" rx="7" ry="3.6" fill="{color}" {S(2)}/>'
+    return out
+
+
+def nariz(tipo='boton', p=None):
+    if tipo == 'boton':
+        return f'<path d="M56.5 66 Q60 69.5 63.5 66" fill="none" {S(2.4)}/>'
+    if tipo == 'grande':
+        return f'<ellipse cx="60" cy="66" rx="6.5" ry="5.5" fill="{p[1]}" {S(2.4)}/>'
+    if tipo == 'larga':
+        return f'<path d="M60.5 57 Q58 65 55 68 Q59 70.5 63.5 68" fill="none" {S(2.4)}/>'
+    return ''
+
+
+def boca(tipo='sonrisa', y=77, color='#c8283a'):
+    if tipo == 'sonrisa':
+        return f'<path d="M51 {y - 1} Q60 {y + 7} 69 {y - 1}" fill="none" {S(3)}/>'
+    if tipo == 'risa':
+        return (f'<path d="M48.5 {y - 3} Q60 {y + 13} 71.5 {y - 3} Z" fill="#7a2318" {S(2.4)}/>'
+                f'<path d="M50.5 {y - 2.3} L69.5 {y - 2.3} L68.5 {y + .8} L51.5 {y + .8} Z" fill="#fff"/>'
+                f'<ellipse cx="60" cy="{y + 5}" rx="5" ry="2.4" fill="#e0675a"/>')
+    if tipo == 'labios':
+        return (f'<path d="M50 {y} Q55 {y - 4.5} 60 {y - 2} Q65 {y - 4.5} 70 {y} Q60 {y + 8} 50 {y} Z" fill="{color}" {S(2.2)}/>'
+                f'<path d="M51.5 {y} Q60 {y + 2} 68.5 {y}" fill="none" stroke="{T}" stroke-width="1.6" stroke-linecap="round"/>'
+                f'<ellipse cx="56" cy="{y + 2.6}" rx="2.2" ry="1" fill="#fff" opacity=".55"/>')
+    if tipo == 'mueca':
+        return f'<path d="M52 {y} Q62 {y + 3.5} 69.5 {y - 4.5}" fill="none" {S(3)}/>'
+    if tipo == 'o':
+        return (f'<ellipse cx="60" cy="{y + 2}" rx="6.5" ry="8" fill="#7a2318" {S(2.4)}/>'
+                f'<ellipse cx="60" cy="{y + 6.5}" rx="4" ry="2.2" fill="#e0675a"/>')
+    if tipo == 'dientes':
+        return (f'<path d="M48 {y - 3} Q60 {y + 11} 72 {y - 3} Z" fill="#fff" {S(2.4)}/>'
+                f'<path d="M50 {y + 1.6} Q60 {y + 4} 70 {y + 1.6} M56 {y - 2.6} L56 {y + 5} M64 {y - 2.6} L64 {y + 5}" fill="none" stroke="{T}" stroke-width="1.5"/>')
+    if tipo == 'boquita':
+        return f'<ellipse cx="60" cy="{y}" rx="3.6" ry="3" fill="{color}" {S(2)}/>'
+    return ''
+
+
+def mejillas(color='#ff7a6a', op=.45, y=69):
+    return ''.join(f'<ellipse cx="{60 + s * 15}" cy="{y}" rx="5.5" ry="3.8" fill="{color}" opacity="{op}"/>' for s in (-1, 1))
+
+
+def aros(color='#e9b526', r=2.6, y=70, dx=26):
+    return ''.join(f'<circle cx="{60 + s * dx}" cy="{y}" r="{r}" fill="{color}" {S(1.6)}/>' for s in (-1, 1))
+
+
+def argollas(color='#e9b526', r=6, y=73, dx=26):
+    return ''.join(f'<circle cx="{60 + s * dx}" cy="{y + r - 2}" r="{r}" fill="none" stroke="{T}" stroke-width="5"/>'
+                   f'<circle cx="{60 + s * dx}" cy="{y + r - 2}" r="{r}" fill="none" stroke="{color}" stroke-width="2.6"/>' for s in (-1, 1))
+
+
+def estrella(x, y, r, color='#ffe27a'):
+    q = r * .32
+    return f'<path d="M{x} {y - r} L{x + q} {y - q} L{x + r} {y} L{x + q} {y + q} L{x} {y + r} L{x - q} {y + q} L{x - r} {y} L{x - q} {y - q} Z" fill="{color}"/>'
+
+
+def anteojos(forma, y=58, dx=10.5, marco=T, lente='#fff', op=.25, w=2.6):
+    out = ''
+    for s in (-1, 1):
+        x = 60 + s * dx
+        if forma == 'redondos':
+            out += f'<circle cx="{x}" cy="{y}" r="8" fill="{lente}" fill-opacity="{op}" stroke="{marco}" stroke-width="{w}"/>'
+        elif forma == 'cuadrados':
+            out += f'<rect x="{x - 8.5}" y="{y - 6.5}" width="17" height="13" rx="3" fill="{lente}" fill-opacity="{op}" stroke="{marco}" stroke-width="{w}"/>'
+        elif forma == 'gato':
+            out += (f'<path d="M{x - s * 8} {y - 3} Q{x - s * 8} {y + 7} {x} {y + 7} Q{x + s * 8} {y + 7} {x + s * 9} {y - 1} '
+                    f'L{x + s * 12} {y - 8} Q{x} {y - 8} {x - s * 8} {y - 3} Z" fill="{lente}" fill-opacity="{op}" stroke="{marco}" stroke-width="{w}" stroke-linejoin="round"/>')
+        elif forma == 'aviador':
+            out += (f'<path d="M{x - 8} {y - 5} L{x + 8} {y - 5} Q{x + 9} {y + 8} {x} {y + 8} Q{x - 9} {y + 8} {x - 8} {y - 5} Z" '
+                    f'fill="{lente}" fill-opacity="{op}" stroke="{marco}" stroke-width="{w}" stroke-linejoin="round"/>')
+        elif forma == 'media':
+            out += f'<path d="M{x - 7} {y} L{x + 7} {y} Q{x + 7} {y + 6} {x} {y + 6} Q{x - 7} {y + 6} {x - 7} {y} Z" fill="{lente}" fill-opacity="{op}" stroke="{marco}" stroke-width="{w}"/>'
+    ancho = {'redondos': 8, 'cuadrados': 8.5, 'gato': 8, 'aviador': 8, 'media': 7}[forma]
+    out += f'<path d="M{60 - dx + ancho} {y - 1} Q60 {y - 4} {60 + dx - ancho} {y - 1}" fill="none" stroke="{marco}" stroke-width="{w}" stroke-linecap="round"/>'
+    return out
+
+
+def rayas_verticales(color, ancho=9, paso=18, x0=4):
+    rects = ''.join(f'<rect x="{x}" y="90" width="{ancho}" height="40" fill="{color}"/>' for x in range(x0, 118, paso))
+    return f'<g clip-path="url(#torso)">{rects}</g><path d="{HOMBROS}" fill="none" {S()}/>'
+
+
+TORSO = f'<clipPath id="torso"><path d="{HOMBROS}"/></clipPath>'
+
+# ------------------------------------------------------------------ personajes
+
+P = []
+
+
+def personaje(id_, nombre, fondo, capas):
+    P.append({'id': id_, 'nombre': nombre, 'fondo': fondo, 'capas': capas})
+
+
+# 1. El Parrillero: gordo, barbudo, delantal
+p = PIEL['rosado']
+personaje('parrillero', 'El Parrillero', '#e07a3c', [
+    hombros('#f4f0e6'),
+    '<path d="M36 124 L39 99 Q60 106 81 99 L84 124 Z" fill="#7a4a2a" ' + S() + '/>',
+    '<path d="M41 100 L47 93 M79 100 L73 93" stroke="#7a4a2a" stroke-width="5" stroke-linecap="round"/>',
+    cuello(p),
+    cabeza(p, rx=31, ry=30, cy=57),
+    '<ellipse cx="52" cy="35" rx="7" ry="3.2" fill="#fff" opacity=".55"/>',
+    '<path d="M29.5 52 Q27 42 34 38 Q37 46 35 55 Z" fill="#6b3b1f" ' + S(2.2) + '/>',
+    '<path d="M90.5 52 Q93 42 86 38 Q83 46 85 55 Z" fill="#6b3b1f" ' + S(2.2) + '/>',
+    '<path d="M29 55 C27 86 40 108 60 110 C80 108 93 86 91 55 C86 72 76 75 60 75 C44 75 34 72 29 55 Z" fill="#6b3b1f" ' + S() + '/>',
+    '<path d="M38 84 q3 4 6 0 M76 84 q3 4 6 0 M46 98 q3 4 6 0 M68 98 q3 4 6 0" fill="none" stroke="#4a2612" stroke-width="1.8" stroke-linecap="round"/>',
+    mejillas('#ff6b5a', .55, 66),
+    ojos('feliz', y=56, dx=12), cejas('gruesa', '#4a2612', y=46, dx=12), nariz('grande', p),
+    boca('risa', y=84),
+    '<path d="M44 76 C51 69 58 71 60 74 C62 71 69 69 76 76 C69 79 63 78 60 76.5 C57 78 51 79 44 76 Z" fill="#5a3018" ' + S(2.2) + '/>',
+])
+
+# 2. La Rubia
+p = PIEL['claro']
+personaje('rubia', 'La Rubia', '#7ec3e6', [
+    '<path d="M25 62 C19 30 38 16 60 16 C83 16 101 30 95 62 C99 84 101 100 98 124 L22 124 C19 100 21 84 25 62 Z" fill="#f2cf5b" ' + S() + '/>',
+    hombros('#e2477f'), cuello(p), escote(p, 'u'),
+    cabeza(p),
+    '<path d="M32 54 C32 30 48 24 63 25 C79 26 89 37 88 53 C80 41 67 36 54 41 C45 44 38 49 32 54 Z" fill="#f2cf5b" ' + S() + '/>',
+    '<path d="M54 30 Q66 30 76 37 M40 44 Q46 38 52 36" fill="none" stroke="#c99a2e" stroke-width="2" stroke-linecap="round"/>',
+    '<path d="M33 58 C26 80 31 100 24 124 L38 124 C41 102 35 86 37 64 Z" fill="#f2cf5b" ' + S() + '/>',
+    '<path d="M87 58 C94 80 89 100 96 124 L82 124 C79 102 85 86 83 64 Z" fill="#f2cf5b" ' + S() + '/>',
+    '<circle cx="49" cy="29" r="7" fill="#ff9cc2" ' + S(2.2) + '/><circle cx="71" cy="29" r="7" fill="#ff9cc2" ' + S(2.2) + '/><path d="M56 29 Q60 27 64 29" fill="none" ' + S(2.2) + '/>',
+    '<circle cx="47" cy="27" r="2" fill="#fff" opacity=".7"/><circle cx="69" cy="27" r="2" fill="#fff" opacity=".7"/>',
+    mejillas('#ff8a9a', .5), ojos('pestana', iris='#3b86d8'), cejas('finas', '#b8862f'), nariz('boton'), boca('labios', color='#e0457b'),
+    aros(),
+])
+
+# 3. La Diva
+p = PIEL['medio']
+personaje('diva', 'La Diva', '#8a5bb0', [
+    nube([(31, 44, 15), (42, 26, 15), (60, 18, 16), (78, 26, 15), (89, 44, 15), (26, 64, 13), (94, 64, 13), (28, 84, 11), (92, 84, 11)], '#b03a7a'),
+    hombros('#cfd2e0'),
+    ''.join(f'<circle cx="{x}" cy="{y}" r="1.6" fill="#fff"/>' for x, y in [(30, 110), (40, 104), (50, 114), (70, 114), (80, 104), (90, 110), (60, 118), (24, 118), (96, 118)]),
+    cuello(p), escote(p, 'u'),
+    cabeza(p),
+    '<path d="M36 46 C38 28 52 22 64 24 C78 26 86 36 85 48 C78 36 66 33 58 36 C48 40 40 42 36 46 Z" fill="#b03a7a" ' + S() + '/>',
+    '<path d="M48 24 L52 14 L57 22 L60 11 L63 22 L68 14 L72 24 Z" fill="#e9b526" ' + S(2) + '/>',
+    '<circle cx="60" cy="18" r="1.8" fill="#e0457b"/>',
+    nube([(22, 100, 7), (32, 96, 7), (42, 100, 6), (78, 100, 6), (88, 96, 7), (98, 100, 7), (16, 108, 7), (104, 108, 7)], '#ff8ac4', 2.2),
+    ''.join(f'<ellipse cx="{60 + s * 10.5}" cy="53" rx="7.5" ry="4.5" fill="#b06ad8" opacity=".75"/>' for s in (-1, 1)),
+    mejillas('#ff6aa0', .45), ojos('pestana', iris='#5b2a6e'), cejas('finas', '#3b1a28', y=46), nariz('boton'), boca('labios', color='#c8102e'),
+    '<circle cx="71" cy="71" r="1.5" fill="' + T + '"/>',
+    argollas(),
+])
+
+# 4. El Tachero
+p = PIEL['trigueno']
+personaje('tachero', 'El Tachero', '#e9b526', [
+    hombros('#8fb7d9'),
+    '<path d="M46 94 L52 104 L60 97 L68 104 L74 94 Z" fill="#f4f0e6" ' + S(2.2) + '/>',
+    cuello(p), cabeza(p),
+    '<path d="M33 50 Q31 58 34 64 L37 63 L37 50 Z M87 50 Q89 58 86 64 L83 63 L83 50 Z" fill="#2b1f17"/>',
+    '<path d="M31 45 Q34 21 60 21 Q86 21 89 45 Z" fill="#26221f" ' + S() + '/>',
+    '<path d="M32 40 L88 40 L89 45 L31 45 Z" fill="#e9b526"/>',
+    ''.join(f'<rect x="{x}" y="40" width="4" height="2.5" fill="{T}"/><rect x="{x + 4}" y="42.5" width="4" height="2.5" fill="{T}"/>' for x in range(32, 88, 8)),
+    '<path d="M31 45 L89 45" ' + S() + '/>',
+    '<path d="M29 46 Q60 38 99 49 Q90 55 60 50 Q42 49 29 52 Z" fill="#1b1816" ' + S() + '/>',
+    ojos('canchero', dx=11), cejas('gruesa', '#1b1410', y=50, dx=11), nariz('larga'),
+    ''.join(f'<circle cx="{x}" cy="{y}" r=".9" fill="#5a3a22"/>' for x, y in [(48, 82), (53, 85), (58, 86), (63, 86), (68, 85), (72, 82), (50, 87), (66, 88), (60, 89)]),
+    boca('sonrisa', y=78),
+    '<path d="M44 73 C50 68 57 70 60 72.5 C63 70 70 68 76 73 C70 77 64 76 60 75 C56 76 50 77 44 73 Z" fill="#1b1410" ' + S(2) + '/>',
+    '<path d="M65 80 L81 75" stroke="' + T + '" stroke-width="4.2" stroke-linecap="round"/><path d="M65 80 L81 75" stroke="#e2c08a" stroke-width="2" stroke-linecap="round"/>',
+])
+
+# 5. La Abuela
+p = PIEL['claro']
+personaje('abuela', 'La Abuela', '#9fc98a', [
+    nube([(36, 44, 12), (46, 32, 13), (60, 28, 13), (74, 32, 13), (84, 44, 12), (32, 58, 9), (88, 58, 9)], '#d7d5dc'),
+    hombros('#b79ad6'),
+    '<path d="M46 94 Q53 104 60 98 Q67 104 74 94 Z" fill="#fff" ' + S(2.2) + '/>',
+    ''.join(f'<circle cx="60" cy="{y}" r="2.4" fill="#f4e7a8" {S(1.6)}/>' for y in (106, 115)),
+    cuello(p), cabeza(p),
+    '<path d="M35 48 C38 36 48 33 60 34 C72 33 82 36 85 48 C76 42 68 41 60 42 C52 41 44 42 35 48 Z" fill="#d7d5dc" ' + S(2.2) + '/>',
+    ''.join(f'<rect x="{x}" y="{y}" width="15" height="10" rx="5" fill="#f28db2" {S(2.2)}/><path d="M{x + 5} {y + 1} L{x + 5} {y + 9} M{x + 10} {y + 1} L{x + 10} {y + 9}" stroke="#c9577f" stroke-width="1.4"/>'
+            for x, y in [(37, 25), (52.5, 20), (68, 25)]),
+    mejillas('#ff6b6b', .55), ojos('punto'), cejas('finas', '#a9a7ae'), nariz('boton'), boca('sonrisa'),
+    anteojos('redondos', marco='#7a4a2a', lente='#cfe8ff', op=.35),
+    '<path d="M42 62 Q36 82 50 95 M78 62 Q84 82 70 95" fill="none" stroke="#e9b526" stroke-width="1.6" stroke-dasharray="2 2"/>',
+])
+
+# 6. El Abuelo del Truco
+p = PIEL['rosado']
+personaje('abuelo', 'El Abuelo del Truco', '#2f7a5c', [
+    hombros('#f4f0e6'),
+    '<path d="M12 124 C14 104 30 95 46 94 L56 124 Z M108 124 C106 104 90 95 74 94 L64 124 Z" fill="#6b4a32" ' + S() + '/>',
+    cuello(p), cabeza(p, rx=27),
+    '<path d="M32 52 Q28 60 33 66 L36 52 Z M88 52 Q92 60 87 66 L84 52 Z" fill="#eeeeee" ' + S(2) + '/>',
+    '<g transform="rotate(18 92 42)"><rect x="85" y="31" width="14" height="21" rx="2" fill="#fdf8ea" ' + S(2) + '/>'
+    '<path d="M92 35 L92 47" stroke="#4a76b0" stroke-width="2.4"/><path d="M89 44 L95 44" stroke="#e9b526" stroke-width="2"/></g>',
+    '<ellipse cx="58" cy="33" rx="32" ry="12" fill="#3f5a3a" ' + S() + '/>',
+    '<path d="M30 36 Q58 44 88 36" fill="none" stroke="#2d4229" stroke-width="2"/>',
+    '<path d="M57 21 L59 15 L62 21" fill="#3f5a3a" ' + S(2) + '/>',
+    ojos('canchero', dx=11), cejas('pobladas', '#f1f1f1', y=49, dx=11), nariz('grande', p),
+    boca('sonrisa', y=80),
+    '<path d="M40 76 C46 66 56 68 60 72 C64 68 74 66 80 76 C74 82 66 79 60 76 C54 79 46 82 40 76 Z" fill="#f4f4f4" ' + S(2.2) + '/>',
+])
+
+# 7. El Gaucho
+p = PIEL['trigueno']
+personaje('gaucho', 'El Gaucho', '#c9a56a', [
+    hombros('#7a1f1f'),
+    f'<g clip-path="url(#torso)"><rect x="0" y="104" width="120" height="5" fill="{T}"/><rect x="0" y="111" width="120" height="3" fill="#f4f0e6"/><rect x="0" y="116" width="120" height="5" fill="{T}"/></g>',
+    f'<path d="{HOMBROS}" fill="none" {S()}/>',
+    cuello(p),
+    '<path d="M47 90 L60 104 L73 90 Q60 96 47 90 Z" fill="#c8283a" ' + S(2.2) + '/>',
+    cabeza(p),
+    '<path d="M34 46 Q36 34 46 36 L46 46 Z M86 46 Q84 34 74 36 L74 46 Z" fill="#1b1410"/>',
+    '<ellipse cx="60" cy="38" rx="46" ry="9" fill="#2b2420" ' + S() + '/>',
+    '<path d="M37 38 L40 16 Q60 9 80 16 L83 38 Q60 43 37 38 Z" fill="#2b2420" ' + S() + '/>',
+    '<path d="M38.5 31 Q60 36 81.5 31 L82.3 36 Q60 41 37.7 36 Z" fill="#c8283a"/>',
+    ojos('punto'), cejas('gruesa', '#1b1410'), nariz('larga'), boca('sonrisa', y=80),
+    '<path d="M44 74 C50 70 57 71 60 73 C63 71 70 70 76 74 C76 80 72 82 70 80 C67 77 63 76 60 76 C57 76 53 77 50 80 C48 82 44 80 44 74 Z" fill="#1b1410" ' + S(2) + '/>',
+])
+
+# 8. El Tanguero
+p = PIEL['claro']
+personaje('tanguero', 'El Tanguero', '#8f2f3a', [
+    hombros('#1f1c22'),
+    '<path d="M48 94 L60 118 L72 94 Q60 99 48 94 Z" fill="#f4f0e6" ' + S(2.2) + '/>',
+    '<path d="M57 98 L63 98 L61.5 104 L58.5 104 Z M58.5 104 L61.5 104 L63 118 L57 118 Z" fill="#8f2f3a"/>',
+    '<path d="M48 94 L44 104 L54 110 Z M72 94 L76 104 L66 110 Z" fill="#33303a" ' + S(2) + '/>',
+    nube([(80, 104, 3.5), (84, 101, 3.5), (84, 107, 3.5), (88, 104, 3.5)], '#e02e3c', 1.8),
+    cuello(p), cabeza(p),
+    '<path d="M34 50 Q33 42 38 40 L40 52 Z M86 50 Q87 42 82 40 L80 52 Z" fill="#141114" ' + S(2) + '/>',
+    '<path d="M27 42 Q60 32 93 42 Q90 48 60 45 Q34 47 27 42 Z" fill="#6f6a72" ' + S() + '/>',
+    '<path d="M36 41 L39 20 Q49 15 60 19 Q71 15 81 20 L84 41 Q60 37 36 41 Z" fill="#6f6a72" ' + S() + '/>',
+    '<path d="M37.5 33 Q60 30 82.5 33 L83.4 39 Q60 36 36.6 39 Z" fill="#1f1c22"/>',
+    '<path d="M50 24 Q60 30 70 24" fill="none" stroke="#565159" stroke-width="2"/>',
+    ojos('canchero'), cejas('finas', '#141114', y=49), nariz('larga'), boca('mueca', y=79),
+    '<path d="M50 73 Q55 70.5 59 73 M61 73 Q65 70.5 70 73" fill="none" stroke="#141114" stroke-width="2.4" stroke-linecap="round"/>',
+])
+
+# 9. El Rockero
+p = PIEL['claro']
+personaje('rockero', 'El Rockero', '#5b6b8c', [
+    '<path d="M28 52 Q26 19 60 19 Q94 19 92 52 L97 124 L80 124 L83 64 L37 64 L40 124 L23 124 Z" fill="#1d1a1a" ' + S() + '/>',
+    hombros('#1d1a1a'),
+    '<path d="M46 94 L52 124 L68 124 L74 94 Q60 99 46 94 Z" fill="#c8452c" ' + S(2.2) + '/>',
+    '<path d="M46 94 L40 112 L52 116 Z M74 94 L80 112 L68 116 Z" fill="#2f2b2b" ' + S(2) + '/>',
+    '<circle cx="34" cy="112" r="1.8" fill="#bbb"/><circle cx="86" cy="112" r="1.8" fill="#bbb"/>',
+    cuello(p), cabeza(p, orejas=False),
+    '<path d="M33 56 Q33 27 60 26 Q87 27 87 56 Q82 38 64 34 L60 42 L56 34 Q38 38 33 56 Z" fill="#1d1a1a" ' + S() + '/>',
+    '<path d="M33 54 C30 70 34 84 31 98 L39 98 C40 84 36 72 37 60 Z M87 54 C90 70 86 84 89 98 L81 98 C80 84 84 72 83 60 Z" fill="#1d1a1a" ' + S(2.2) + '/>',
+    '<path d="M44 78 Q60 92 76 78 Q72 88 60 90 Q48 88 44 78 Z" fill="#7d6a5e" opacity=".35"/>',
+    cejas('normal', '#1d1a1a', y=47),
+    anteojos('redondos', lente='#1d1a1a', op=1, w=2.6),
+    '<path d="M46 54 L49 51 M68 54 L71 51" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
+    nariz('boton'), boca('mueca', y=79),
+])
+
+# 10. La Cumbiera
+p = PIEL['trigueno']
+personaje('cumbiera', 'La Cumbiera', '#3aa39a', [
+    '<path d="M70 22 C96 6 114 24 104 50 C98 66 104 80 112 92 C96 88 88 70 90 52 C92 38 86 30 74 30 Z" fill="#3b2216" ' + S() + '/>',
+    hombros('#ff5fa2'),
+    ''.join(estrella(x, y, 3.2, '#fff6c2') for x, y in [(28, 110), (44, 104), (78, 106), (92, 112), (60, 118)]),
+    cuello(p), escote(p, 'u'),
+    cabeza(p),
+    '<path d="M33 54 C32 30 46 23 60 23 C76 23 88 32 87 54 C82 40 72 34 60 34 C48 34 38 40 33 54 Z" fill="#3b2216" ' + S() + '/>',
+    '<path d="M48 27 Q60 24 72 28" fill="none" stroke="#6b4030" stroke-width="2" stroke-linecap="round"/>',
+    '<ellipse cx="74" cy="25" rx="7" ry="5" fill="#ff5fa2" ' + S(2.2) + '/>',
+    mejillas('#ff5f8f', .45),
+    estrella(42, 70, 3.4, '#ffe27a'), estrella(78, 70, 3.4, '#ffe27a'), estrella(47, 76, 2, '#fff'),
+    ojos('pestana', iris='#5a3418'), cejas('finas', '#2a160d'), nariz('boton'), boca('labios', color='#e0457b'),
+    argollas(r=7.5),
+])
+
+# 11. El Futbolero
+p = PIEL['medio']
+personaje('futbolero', 'El Futbolero', '#4e8b4a', [
+    hombros('#f7f7f7'), rayas_verticales('#74b9e6', ancho=10, paso=20, x0=2),
+    cuello(p), cabeza(p),
+    '<path d="M34 46 L36 30 L42 36 L46 24 L52 32 L58 21 L63 31 L70 23 L74 33 L80 27 L82 38 L86 46 Q60 36 34 46 Z" fill="#20150f" ' + S(2.2) + '/>',
+    '<path d="M33 40 Q60 32 87 40 L87 47 Q60 39 33 47 Z" fill="#f7f7f7" ' + S(2.2) + '/>',
+    '<path d="M33 42.5 Q60 34.5 87 42.5 L87 45 Q60 37 33 45 Z" fill="#74b9e6"/>',
+    ''.join(f'<rect x="{x}" y="64" width="3.5" height="11" rx="1.5" fill="{c}"/>' for x, c in [(40, '#74b9e6'), (44, '#fff'), (48, '#74b9e6'), (69, '#74b9e6'), (73, '#fff'), (77, '#74b9e6')]),
+    ojos('grande', y=56), cejas('arriba', '#20150f', y=46), nariz('boton'), boca('o', y=77),
+])
+
+# 12. La Profe
+p = PIEL['oscuro']
+personaje('profe', 'La Profe', '#f3e3bd', [
+    '<path d="M51 7 L72 30" stroke="' + T + '" stroke-width="6" stroke-linecap="round"/>'
+    '<path d="M51 7 L72 30" stroke="#f2c230" stroke-width="3.4" stroke-linecap="round"/>'
+    '<path d="M49.5 5.5 L53 9" stroke="#f28db2" stroke-width="3.4" stroke-linecap="round"/>',
+    f'<circle cx="60" cy="20" r="12" fill="#1b120d" {S()}/>',
+    '<path d="M50 16 Q60 12 69 17" fill="none" stroke="#3d2a20" stroke-width="2"/>',
+    hombros('#2f8f8a'), cuello(p),
+    '<path d="M42 92 Q60 104 78 92 L82 98 Q60 112 38 98 Z" fill="#e9873a" ' + S(2.2) + '/>',
+    '<path d="M70 100 L76 118 L82 116 L78 98 Z" fill="#e9873a" ' + S(2.2) + '/>',
+    cabeza(p),
+    '<path d="M33 54 C32 32 46 26 60 26 C74 26 88 32 87 54 C82 42 72 38 60 38 C48 38 38 42 33 54 Z" fill="#1b120d" ' + S() + '/>',
+    mejillas('#c2584a', .35), ojos('punto'), cejas('arriba', '#1b120d', y=46), nariz('boton'), boca('sonrisa'),
+    anteojos('cuadrados', marco='#7a1f3a', lente='#fff', op=.2),
+    aros('#e9b526', 2.8),
+])
+
+# 13. El Chanta
+p = PIEL['medio']
+personaje('chanta', 'El Chanta', '#c8452c', [
+    hombros('#2f9c8f'),
+    ''.join(f'<circle cx="{x}" cy="{y}" r="3.4" fill="#ffe27a"/><circle cx="{x}" cy="{y}" r="1.4" fill="#e0457b"/>' for x, y in [(24, 112), (36, 104), (84, 104), (96, 112), (30, 120), (90, 120)]),
+    '<path d="M44 94 L60 124 L76 94 Q60 99 44 94 Z" fill="' + p[1] + '" ' + S(2.2) + '/>',
+    '<path d="M52 104 q2 -3 4 0 q2 3 4 0 M58 110 q2 -3 4 0 q2 3 4 0" fill="none" stroke="#5a3418" stroke-width="1.5"/>',
+    '<path d="M44 94 L36 104 L52 108 Z M76 94 L84 104 L68 108 Z" fill="#f4f0e6" ' + S(2) + '/>',
+    '<path d="M49 96 Q60 114 71 96" fill="none" stroke="' + T + '" stroke-width="4.2"/><path d="M49 96 Q60 114 71 96" fill="none" stroke="#e9b526" stroke-width="2.4" stroke-dasharray="3 1.5"/>',
+    cuello(p), cabeza(p),
+    '<path d="M33 52 C31 30 46 22 62 23 C78 24 89 32 87 52 C82 40 74 35 60 36 C48 36 38 42 33 52 Z" fill="#141114" ' + S() + '/>',
+    '<path d="M44 30 Q56 26 66 28 M48 35 Q60 31 72 33" fill="none" stroke="#6b6b80" stroke-width="2" stroke-linecap="round"/>',
+    cejas('picara', '#141114', y=46),
+    anteojos('aviador', marco='#e9b526', lente='#3b2a1a', op=.85, w=2.2),
+    '<path d="M44 53 L47 50" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>',
+    nariz('larga'), boca('mueca', y=79),
+    '<rect x="62" y="79" width="3.5" height="3.6" rx="1" fill="#e9b526" ' + S(1.2) + '/>',
+])
+
+# 14. La Vecina
+p = PIEL['claro']
+personaje('vecina', 'La Vecina', '#e27a9b', [
+    hombros('#8fd0c4'),
+    ''.join(f'<circle cx="{x}" cy="{y}" r="2.6" fill="#fff"/><circle cx="{x}" cy="{y}" r="1.1" fill="#e9b526"/>' for x, y in [(24, 112), (38, 104), (50, 116), (70, 116), (82, 104), (96, 112)]),
+    cuello(p), cabeza(p),
+    '<path d="M36 48 Q40 40 46 44 Q50 38 56 43 L56 48 Z M84 48 Q80 40 74 44 Q70 38 64 43 L64 48 Z" fill="#8a4a2a" ' + S(2) + '/>',
+    '<path d="M30 50 C28 24 46 16 60 16 C74 16 92 24 90 50 C84 40 74 36 60 36 C46 36 36 40 30 50 Z" fill="#e04f5f" ' + S() + '/>',
+    ''.join(f'<circle cx="{x}" cy="{y}" r="2" fill="#fff"/>' for x, y in [(44, 26), (56, 21), (68, 22), (78, 28), (50, 32), (64, 30), (38, 38), (82, 38)]),
+    '<path d="M55 17 Q60 6 66 14 Q60 13 55 17 Z M57 16 Q50 6 46 14 Q52 13 57 16 Z" fill="#e04f5f" ' + S(2) + '/>',
+    mejillas('#ff7a8a', .45),
+    ojos('grande', mira=2.2), cejas('picara', '#8a4a2a'),
+    anteojos('gato', marco='#c8102e', lente='#fff', op=.15, w=2.4),
+    nariz('boton'), boca('boquita', y=78, color='#c8283a'),
+])
+
+# 15. El Mozo
+p = PIEL['claro']
+personaje('mozo', 'El Mozo', '#5e8fb0', [
+    hombros('#f7f5ee'),
+    '<path d="M30 104 L22 124 L40 124 L42 100 Z" fill="#ffffff" ' + S(2.2) + '/><path d="M30 108 L28 120 M35 106 L34 122" stroke="#c9c4b4" stroke-width="1.5"/>',
+    cuello(p),
+    '<path d="M60 97 L49 91 L49 103 Z M60 97 L71 91 L71 103 Z" fill="#1b1816" ' + S(2) + '/><circle cx="60" cy="97" r="3" fill="#1b1816" ' + S(2) + '/>',
+    cabeza(p),
+    '<path d="M33 54 C31 30 46 23 60 23 C76 23 89 31 87 54 C84 44 76 37 62 37 L58 30 C52 36 42 40 33 54 Z" fill="#20150f" ' + S() + '/>',
+    '<path d="M50 30 Q56 28 60 32 M66 30 Q74 30 80 36" fill="none" stroke="#5a4030" stroke-width="1.8" stroke-linecap="round"/>',
+    ojos('punto'), cejas('normal', '#20150f'), nariz('boton'), boca('sonrisa', y=80),
+    '<path d="M60 74 C55 70 47 71 44 75 C41 78 38 76 39 72 C39 76 43 72 46 71 C52 69 57 71 60 72 C63 71 68 69 74 71 C77 72 81 76 81 72 C82 76 79 78 76 75 C73 71 65 70 60 74 Z" fill="#20150f" ' + S(1.8) + '/>',
+])
+
+# 16. La Hippie
+p = PIEL['claro']
+personaje('hippie', 'La Hippie', '#a7d36a', [
+    '<path d="M28 54 Q26 20 60 20 Q94 20 92 54 L95 124 L25 124 Z" fill="#8a5a33" ' + S() + '/>',
+    hombros('#e9873a'),
+    f'<g clip-path="url(#torso)"><path d="M0 108 L10 102 L20 108 L30 102 L40 108 L50 102 L60 108 L70 102 L80 108 L90 102 L100 108 L110 102 L120 108 L120 114 L0 114 Z" fill="#7a3fa0"/><rect x="0" y="114" width="120" height="4" fill="#ffe27a"/></g>',
+    f'<path d="{HOMBROS}" fill="none" {S()}/>',
+    cuello(p), cabeza(p),
+    '<path d="M33 56 Q33 27 60 26 Q87 27 87 56 Q82 38 62 34 L60 40 L58 34 Q38 38 33 56 Z" fill="#8a5a33" ' + S() + '/>',
+    '<path d="M33 54 C29 72 33 88 28 104 L37 104 C39 88 35 72 37 60 Z M87 54 C91 72 87 88 92 104 L83 104 C81 88 85 72 83 60 Z" fill="#8a5a33" ' + S(2.2) + '/>',
+    ''.join(nube([(x + 3.2, y, 3), (x - 3.2, y, 3), (x, y + 3.2, 3), (x, y - 3.2, 3)], c, 1.6) + f'<circle cx="{x}" cy="{y}" r="2" fill="#ffe27a"/>'
+            for x, y, c in [(38, 37, '#ff6f91'), (49, 30, '#ffffff'), (60, 28, '#5bc0eb'), (71, 30, '#ff6f91'), (82, 37, '#ffffff')]),
+    mejillas('#ff8a6a', .45), ojos('feliz'), cejas('normal', '#5a3418'),
+    anteojos('redondos', marco='#b06a1f', lente='#ff9e3d', op=.45, w=2.2),
+    nariz('boton'), boca('sonrisa'),
+    '<path d="M34 70 L34 78 M86 70 L86 78" stroke="' + T + '" stroke-width="1.4"/><path d="M34 78 q-3 6 0 10 q3 -4 0 -10 M86 78 q-3 6 0 10 q3 -4 0 -10" fill="#5bc0eb" ' + S(1.4) + '/>',
+])
+
+# 17. El Cheto
+p = PIEL['rosado']
+personaje('cheto', 'El Cheto', '#2f4f7f', [
+    hombros('#bfe0f2'),
+    '<path d="M46 94 L52 102 L60 97 L68 102 L74 94 Z" fill="#ffffff" ' + S(2.2) + '/>',
+    '<path d="M14 108 C26 96 46 100 60 108 C74 100 94 96 106 108 L102 116 C90 106 74 108 64 116 L56 116 C46 108 30 106 18 116 Z" fill="#f4a3b6" ' + S(2.2) + '/>',
+    '<circle cx="60" cy="113" r="5" fill="#f4a3b6" ' + S(2.2) + '/>',
+    cuello(p), cabeza(p),
+    '<path d="M33 52 C31 30 46 21 64 22 C84 23 96 30 92 40 C86 36 78 36 74 40 C64 36 50 40 33 52 Z" fill="#9a6a3a" ' + S() + '/>',
+    '<path d="M60 26 Q76 24 88 31" fill="none" stroke="#c89a5f" stroke-width="2" stroke-linecap="round"/>',
+    mejillas('#ff7a6a', .5), ojos('cerrados'), cejas('arriba', '#7a5028', y=47), nariz('boton'), boca('mueca', y=78),
+])
+
+# 18. La Señora Paqueta
+p = PIEL['claro']
+personaje('paqueta', 'La Señora Paqueta', '#5b8fc7', [
+    '<path d="M30 58 C26 34 42 26 60 26 C78 26 94 34 90 58 C92 70 88 80 82 84 L38 84 C32 80 28 70 30 58 Z" fill="#a8432a" ' + S() + '/>',
+    hombros('#3b2a4a'),
+    nube([(20, 102, 7), (30, 97, 7), (40, 99, 6), (80, 99, 6), (90, 97, 7), (100, 102, 7), (14, 110, 7), (106, 110, 7)], '#f3e6cf', 2.2),
+    cuello(p),
+    ''.join(f'<circle cx="{60 + 12 * c}" cy="{86 + 7 * (1 - c * c) ** .5 * 1.3}" r="2.4" fill="#ffffff" {S(1.4)}/>' for c in (-1, -.75, -.5, -.25, 0, .25, .5, .75, 1)),
+    cabeza(p),
+    '<path d="M34 54 C34 38 46 34 60 34 C74 34 86 38 86 54 C80 46 70 44 60 46 C50 44 40 46 34 54 Z" fill="#a8432a" ' + S(2.2) + '/>',
+    '<g transform="rotate(-10 60 32)"><ellipse cx="60" cy="34" rx="44" ry="9" fill="#7a1f3a" ' + S() + '/>'
+    '<path d="M40 33 Q42 16 60 15 Q78 16 80 33 Q60 37 40 33 Z" fill="#7a1f3a" ' + S() + '/>'
+    '<path d="M41 28 Q60 32 79 28 L79.6 32 Q60 36 40.4 32 Z" fill="#e9b526"/></g>',
+    nube([(84, 24, 4), (89, 21, 4), (89, 27, 4), (93, 24, 4)], '#f4a3b6', 1.8),
+    ojos('pestana', iris='#4a6b3a'), cejas('finas', '#6b2a18'), nariz('boton'), boca('labios', color='#b5122b'),
+    aros('#ffffff', 3),
+])
+
+# 19. El Murguero
+p = PIEL['medio']
+personaje('murguero', 'El Murguero', '#2b2440', [
+    '<path d="M30 40 L26 72 L33 72 Z" fill="#e9b526" ' + S(2) + '/><path d="M90 40 L94 76 L87 76 Z" fill="#5bc0eb" ' + S(2) + '/>',
+    '<path d="M27 46 L22 84 L28 84 Z" fill="#e0457b" ' + S(2) + '/>',
+    hombros('#5a2d82'),
+    '<path d="M46 94 L56 124 L64 124 L74 94 Q60 99 46 94 Z" fill="#f4f0e6" ' + S(2.2) + '/>',
+    '<path d="M46 94 L40 106 L56 124 M74 94 L80 106 L64 124" fill="none" stroke="#e9b526" stroke-width="3" stroke-dasharray="3 2"/>',
+    cuello(p), cabeza(p),
+    '<ellipse cx="60" cy="60" rx="24" ry="27" fill="#ffffff" opacity=".92"/>',
+    '<path d="M49.5 44 L55 58 L49.5 72 L44 58 Z" fill="#5bc0eb" ' + S(1.8) + '/><path d="M70.5 44 L76 58 L70.5 72 L65 58 Z" fill="#e0457b" ' + S(1.8) + '/>',
+    estrella(40, 74, 4.4, '#e9b526'), estrella(80, 74, 4.4, '#e9b526'),
+    '<ellipse cx="60" cy="37" rx="32" ry="7" fill="#3a1d55" ' + S() + '/>',
+    '<path d="M38 37 L40 4 L80 4 L82 37 Q60 41 38 37 Z" fill="#5a2d82" ' + S() + '/>',
+    ''.join(f'<circle cx="{x}" cy="{y}" r="1.7" fill="{c}"/>' for x, y, c in
+            [(46, 10, '#e9b526'), (54, 14, '#5bc0eb'), (62, 9, '#e0457b'), (70, 15, '#e9b526'), (76, 9, '#fff'), (48, 22, '#fff'), (58, 25, '#e9b526'), (68, 22, '#5bc0eb'), (75, 28, '#e0457b'), (44, 30, '#5bc0eb')]),
+    '<path d="M39.5 30 Q60 34 80.5 30" fill="none" stroke="#e9b526" stroke-width="3"/>',
+    ojos('grande', iris='#3a1d55'), cejas('arriba', T, y=44), nariz('boton'), boca('dientes', y=78),
+])
+
+# 20. El Kiosquero
+p = PIEL['medio']
+personaje('kiosquero', 'El Kiosquero', '#f0b37e', [
+    hombros('#8a5a33'),
+    '<path d="M46 94 L60 112 L74 94 Q60 99 46 94 Z" fill="#f4f0e6" ' + S(2.2) + '/>',
+    ''.join(f'<circle cx="{x}" cy="{y}" r="2" fill="#e9d6a8" {S(1.2)}/>' for x, y in [(56, 116), (64, 116)]),
+    cuello(p), cabeza(p, rx=27),
+    '<ellipse cx="52" cy="35" rx="7" ry="3" fill="#fff" opacity=".5"/>',
+    nube([(33, 48, 5), (31, 56, 5), (35, 42, 4)], '#c9c7cc', 2),
+    nube([(87, 48, 5), (89, 56, 5), (85, 42, 4)], '#c9c7cc', 2),
+    '<path d="M86 30 L98 52" stroke="' + T + '" stroke-width="6" stroke-linecap="round"/><path d="M86 30 L98 52" stroke="#f2c230" stroke-width="3.4" stroke-linecap="round"/>',
+    ojos('punto', y=56, dx=10.5), cejas('pobladas', '#c9c7cc', y=47),
+    nariz('grande', p),
+    anteojos('media', y=64, dx=11, marco=T, lente='#cfe8ff', op=.35, w=2.2),
+    boca('sonrisa', y=80), mejillas('#ff7a6a', .4, 72),
+])
+
+# 21. La Folklorista
+p = PIEL['trigueno']
+personaje('folklorista', 'La Folklorista', '#3f7f8f', [
+    hombros('#f7f5ee'),
+    ''.join(f'<circle cx="{x}" cy="{y}" r="2.2" fill="{c}"/>' for x, y, c in [(42, 100, '#c8283a'), (50, 103, '#e9b526'), (70, 103, '#e9b526'), (78, 100, '#c8283a'), (60, 104, '#4e8b4a')]),
+    cuello(p), escote(p, 'u'),
+    cabeza(p),
+    '<path d="M33 56 Q33 27 60 26 Q87 27 87 56 Q82 38 62 34 L60 40 L58 34 Q38 38 33 56 Z" fill="#1b120d" ' + S() + '/>',
+    ''.join(f'<ellipse cx="{x}" cy="{y}" rx="5" ry="5.5" fill="#1b120d" {S(2)}/>' for x, y in [(34, 66), (33, 76), (32, 86), (31, 96), (86, 66), (87, 76), (88, 86), (89, 96)]),
+    '<path d="M27 102 L31 104 L35 102 L33 108 L29 108 Z M85 102 L89 104 L93 102 L91 108 L87 108 Z" fill="#c8283a" ' + S(1.8) + '/>',
+    nube([(36, 34, 4.2), (42, 31, 4.2), (40, 38, 4.2), (33, 39, 4)], '#e02e3c', 1.8), '<circle cx="38" cy="35.5" r="2" fill="#ffe27a"/>',
+    mejillas('#e05a4a', .4), ojos('pestana', iris='#4a2a14'), cejas('finas', '#1b120d'), nariz('boton'), boca('sonrisa'),
+])
+
+# 22. El Programador
+p = PIEL['oscuro']
+personaje('programador', 'El Programador', '#4a4f9c', [
+    hombros('#8a8f99'),
+    '<path d="M36 96 Q60 112 84 96 L84 104 Q60 120 36 104 Z" fill="#7a7f89" ' + S(2.2) + '/>',
+    '<path d="M54 104 L53 118 M66 104 L67 118" stroke="#f4f0e6" stroke-width="2.4" stroke-linecap="round"/>',
+    cuello(p), cabeza(p),
+    nube([(36, 40, 9), (44, 30, 9), (54, 25, 9), (66, 25, 9), (76, 30, 9), (84, 40, 9), (32, 50, 7), (88, 50, 7)], '#1a120e'),
+    '<path d="M30 58 Q28 18 60 16 Q92 18 90 58" fill="none" stroke="' + T + '" stroke-width="8" stroke-linecap="round"/>'
+    '<path d="M30 58 Q28 18 60 16 Q92 18 90 58" fill="none" stroke="#e0457b" stroke-width="4.4" stroke-linecap="round"/>',
+    '<rect x="23" y="52" width="11" height="18" rx="5" fill="#e0457b" ' + S() + '/><rect x="86" y="52" width="11" height="18" rx="5" fill="#e0457b" ' + S() + '/>',
+    ojos('punto'), cejas('normal', '#1a120e'), nariz('boton'), boca('sonrisa'),
+    anteojos('cuadrados', marco=T, lente='#bfe6ff', op=.25),
+])
+
+# 23. La Psicóloga
+p = PIEL['claro']
+personaje('psicologa', 'La Psicóloga', '#c2b6e0', [
+    '<path d="M30 56 C28 32 42 24 60 24 C78 24 92 32 90 56 L92 82 L28 82 Z" fill="#d9572b" ' + S() + '/>',
+    hombros('#e9b526'),
+    '<path d="M46 90 Q60 98 74 90 L74 98 Q60 106 46 98 Z" fill="#d8a41f" ' + S(2.2) + '/>',
+    cuello(p), cabeza(p),
+    '<path d="M33 50 C33 30 46 26 60 26 C74 26 87 30 87 50 L80 46 L74 50 L68 46 L62 50 L56 46 L50 50 L44 46 L38 50 Z" fill="#d9572b" ' + S() + '/>',
+    mejillas('#ff8a7a', .4), ojos('punto'), cejas('arriba', '#a8401f', y=46),
+    anteojos('redondos', marco=T, lente='#fff', op=.15, w=3.2),
+    nariz('boton'), boca('sonrisa', y=78),
+    aros('#3aa39a', 3),
+])
+
+# 24. El Pelado
+p = PIEL['trigueno']
+personaje('pelado', 'El Pelado', '#7a9e3a', [
+    hombros(p[0]),
+    '<path d="M38 124 L42 102 Q50 96 50 94 L70 94 Q70 96 78 102 L82 124 Z" fill="#3b6fd8" ' + S() + '/>',
+    '<path d="M42 102 L36 93 M78 102 L84 93" stroke="#3b6fd8" stroke-width="5" stroke-linecap="round"/>',
+    cuello(p),
+    ''.join(f'<ellipse cx="{60 + s * 27}" cy="62" rx="8" ry="10" fill="{p[0]}" {S()}/>' for s in (-1, 1)),
+    '<circle cx="87" cy="73" r="3" fill="none" stroke="#e9b526" stroke-width="2.4"/>',
+    cabeza(p, rx=26, ry=31, cy=57, orejas=False),
+    '<ellipse cx="50" cy="35" rx="9" ry="4" fill="#fff" opacity=".5" transform="rotate(-20 50 35)"/>',
+    '<path d="M64 30 L68 30 M66 28 L66 32" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
+    mejillas('#e0574a', .45), ojos('feliz'), cejas('gruesa', '#2a160d', y=47), nariz('grande', p), boca('dientes', y=79),
+])
+
+
+def svg(per):
+    cuerpo = ''.join(per['capas'])
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="{per["nombre"]}">'
+            f'<defs><clipPath id="todo"><circle cx="60" cy="60" r="60"/></clipPath>{TORSO}</defs>'
+            f'<g clip-path="url(#todo)"><rect width="120" height="120" fill="{per["fondo"]}"/>'
+            f'<circle cx="60" cy="60" r="46" fill="#ffffff" opacity=".12"/>{cuerpo}</g></svg>')
+
+
+if __name__ == '__main__':
+    os.makedirs(SALIDA, exist_ok=True)
+    for per in P:
+        with open(os.path.join(SALIDA, per['id'] + '.svg'), 'w', encoding='utf-8') as f:
+            f.write(svg(per))
+    lista = [{'id': x['id'], 'nombre': x['nombre'], 'fondo': x['fondo']} for x in P]
+    with open(os.path.join(AQUI, '..', 'public', 'personajes.js'), 'w', encoding='utf-8') as f:
+        f.write('/* Generado por herramientas/personajes.py: la lista de personajes que se pueden elegir. */\n')
+        f.write('(function (raiz, fabrica) {\n'
+                "  if (typeof module === 'object' && module.exports) module.exports = fabrica();\n"
+                '  else raiz.Personajes = fabrica();\n'
+                "})(typeof self !== 'undefined' ? self : this, function () {\n"
+                '  return ' + json.dumps(lista, ensure_ascii=False, indent=2).replace('\n', '\n  ') + ';\n});\n')
+    print(len(P), 'personajes')

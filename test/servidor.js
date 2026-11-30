@@ -4,6 +4,7 @@ const assert = require('assert');
 const http = require('http');
 const { spawn } = require('child_process');
 const path = require('path');
+const PJ = require('../public/personajes');
 
 const PUERTO = 4100 + Math.floor(Math.random() * 500);
 const BASE = `http://127.0.0.1:${PUERTO}`;
@@ -38,12 +39,12 @@ function escuchar(sala, token, alRecibir) {
 }
 
 async function partida({ humanos, bots, flor, objetivo }) {
-  const creador = await pedir('POST', '/api/crear', { nombre: 'Ana' });
+  const creador = await pedir('POST', '/api/crear', { nombre: 'Ana', personaje: 'rubia' });
   assert.strictEqual(creador.codigo, 200);
   const sala = creador.sala;
   const gente = [{ ...creador, nombre: 'Ana' }];
   for (let i = 1; i < humanos; i++) {
-    const r = await pedir('POST', '/api/entrar', { sala, nombre: `Amigo${i}` });
+    const r = await pedir('POST', '/api/entrar', { sala, nombre: `Amigo${i}`, personaje: 'rubia' });
     assert.strictEqual(r.codigo, 200, JSON.stringify(r));
     gente.push({ ...r, nombre: `Amigo${i}` });
   }
@@ -70,6 +71,19 @@ async function partida({ humanos, bots, flor, objetivo }) {
     await new Promise((r2) => setTimeout(r2, 15));
   }
   assert.strictEqual((await act(gente[0], { tipo: 'ajustes', objetivo, flor })).codigo, 200);
+  // personajes: todos tienen uno, nadie repite, no se puede sacar el de otro
+  await new Promise((r) => setTimeout(r, 40));
+  const pjs = estado.jugadores.map((p) => p.personaje);
+  assert.ok(pjs.every((x) => PJ.some((p) => p.id === x)), 'alguien quedó sin personaje válido');
+  assert.strictEqual(new Set(pjs).size, pjs.length, 'personajes repetidos');
+  assert.strictEqual(estado.jugadores.find((p) => p.id === gente[0].id).personaje, 'rubia', 'no respetó el elegido');
+  if (pjs.length > 1) {
+    const ajeno = estado.jugadores.find((p) => p.id !== gente[0].id).personaje;
+    assert.strictEqual((await act(gente[0], { tipo: 'personaje', personaje: ajeno })).codigo, 400);
+  }
+  assert.strictEqual((await act(gente[0], { tipo: 'personaje', personaje: 'inventado' })).codigo, 400);
+  const libre = PJ.find((p) => !pjs.includes(p.id));
+  assert.strictEqual((await act(gente[0], { tipo: 'personaje', personaje: libre.id })).codigo, 200);
   // nadie ve cartas ajenas, y un token inventado no entra
   assert.strictEqual((await pedir('POST', '/api/accion', { sala, token: 'trucho', tipo: 'empezar' })).codigo, 403);
   const e = await act(gente[0], { tipo: 'empezar' });

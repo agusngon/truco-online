@@ -96,6 +96,12 @@ npm test
 
 Juega miles de partidas automáticas contra las reglas, prueba el intérprete de frases y levanta el servidor para jugar partidas completas por red.
 
+## Personajes
+
+Al entrar, cada jugador elige uno de 24 personajes dibujados para el juego (El Parrillero, La Rubia, La Diva, El Gaucho...). En una mesa no se repiten: si el que querías ya está tomado, te toca otro y lo podés cambiar en la sala de espera. Los bots también reciben uno.
+
+Los retratos son SVG en `public/personajes/` y se generan con `python3 herramientas/personajes.py`: para cambiar o sumar un personaje, se edita ese archivo y se vuelve a correr.
+
 ## Créditos de los naipes
 
 Las cartas son la "Baraja española completa" de Basquetteur, publicada en [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Baraja_espa%C3%B1ola_completa.png) con licencia Creative Commons Atribución-CompartirIgual (CC BY-SA). Acá están recortadas en una imagen por carta, en `public/cartas/`, y se comparten con esa misma licencia. El crédito también aparece en la pantalla de inicio del juego; hay que mantenerlo.
