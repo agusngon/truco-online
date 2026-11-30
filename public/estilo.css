@@ -275,6 +275,39 @@ h1, h2, h3, p { margin: 0; }
 .registro p.pts { color: var(--oro); }
 .registro p.sep { border-top: 1px solid rgba(251, 243, 223, .15); margin-top: .3rem; padding-top: .35rem; font-weight: 600; color: var(--crema); }
 
+/* ---------- señas ---------- */
+.senas { border-radius: 14px; background: rgba(0, 0, 0, .3); padding: .75rem .8rem .85rem; }
+.senas h3 { font-family: var(--mano-escrita); font-size: 1.6rem; font-weight: 700; line-height: 1; color: var(--oro); }
+.senas .ayuda { font-size: .82rem; color: var(--crema-apagada); margin: .25rem 0 .6rem; }
+.botones-senas { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
+.boton-sena { display: flex; align-items: center; gap: .4rem; border: 0; border-radius: 9px; padding: .38rem .5rem; background: rgba(251, 243, 223, .1); box-shadow: inset 0 0 0 1.5px rgba(251, 243, 223, .2); color: var(--crema); font-size: .8rem; font-weight: 600; text-align: left; line-height: 1.15; transition: background .12s, transform .08s; }
+.boton-sena .emo { font-size: 1.25rem; line-height: 1; flex: none; }
+.boton-sena:hover:not(:disabled) { background: rgba(251, 243, 223, .2); }
+.boton-sena:active:not(:disabled) { transform: scale(.96); }
+.boton-sena:disabled { opacity: .4; }
+.boton-sena.ancha { grid-column: 1 / -1; justify-content: center; background: rgba(233, 181, 38, .16); box-shadow: inset 0 0 0 1.5px rgba(233, 181, 38, .5); }
+.senas-mano { list-style: none; margin: .6rem 0 0; padding: .5rem 0 0; border-top: 1px solid rgba(251, 243, 223, .15); font-size: .82rem; max-height: 120px; overflow-y: auto; }
+.senas-mano li { padding: .1rem 0; color: var(--crema-apagada); }
+.senas-mano li b { color: var(--crema); }
+.senas-mano li.compa b { color: #9cc3ee; }
+.senas-mano li.pescada { color: #f3c37a; }
+.senas-mano li em { font-style: normal; font-size: .75rem; }
+.opcion-vista { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin-top: .7rem; font-size: .82rem; color: var(--crema-apagada); }
+.opcion-vista .selector button { padding: .3em .6em; font-size: .78rem; }
+
+/* el gesto aparece sobre la cara de quien hace la seña */
+.asiento .gesto { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; z-index: 4; pointer-events: none; animation: gesto 2.8s both; }
+.asiento .gesto .emo { font-size: 50px; line-height: 1; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .55)); }
+.asiento .gesto .rotulo { margin-top: -4px; background: var(--crema); color: var(--tinta); font-weight: 700; font-size: .72rem; padding: .05em .5em; border-radius: 99px; box-shadow: 0 2px 6px rgba(0, 0, 0, .4); }
+@keyframes gesto { 0% { opacity: 0; transform: translateX(-50%) scale(.3); } 8% { opacity: 1; transform: translateX(-50%) scale(1.15); } 14% { transform: translateX(-50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
+
+/* cartas del compañero a la vista */
+.asiento .vista { display: flex; gap: 2px; --naipe-w: 28px; }
+.asiento .vista .naipe { transition: transform .15s; transform-origin: 50% 0; }
+.asiento .vista .naipe:hover { transform: scale(2.6); z-index: 6; }
+
+.aviso.pesca { background: #7a4a0a; box-shadow: 0 8px 24px rgba(0, 0, 0, .5), inset 0 0 0 1.5px #f3c37a; }
+
 /* ---------- avisos ---------- */
 #avisos { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50; display: flex; flex-direction: column; gap: .4rem; align-items: center; pointer-events: none; width: min(92vw, 520px); }
 .aviso { background: var(--tinta); color: var(--crema); padding: .6em 1em; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .5), inset 0 0 0 1.5px rgba(251, 243, 223, .25); font-weight: 600; text-align: center; animation: aviso 4s both; }
@@ -294,6 +327,10 @@ h1, h2, h3, p { margin: 0; }
   .anotador svg { display: none; }
   .anotador .meta { margin: 0; font-size: .8rem; text-align: right; }
   .registro { display: none; }
+  .lateral { flex-wrap: wrap; }
+  .senas { order: 3; flex-basis: 100%; }
+  .botones-senas { grid-template-columns: repeat(4, 1fr); }
+  .boton-sena.ancha { grid-column: auto; }
   .mesa { aspect-ratio: 1 / .98; }
   .pano { inset: 11% 6%; }
   .asiento { width: 86px; }
@@ -316,6 +353,7 @@ h1, h2, h3, p { margin: 0; }
   .boton.canto { font-size: .98rem; padding: .6em .8em; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .asiento .gesto { animation-timing-function: step-end; }
   .jugadas .naipe.nueva, .oido.activo .luz { animation: none; }
   .globo { animation-timing-function: step-end; }
   .mi-mano button { transition: none; }

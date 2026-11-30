@@ -54,10 +54,12 @@ async function partida({ humanos, bots, flor, objetivo }) {
   let estado = null;
   const cortes = [];
   const señales = [];
+  const senas = [];
   await new Promise((listo) => {
     let primero = true;
     gente.forEach((j) => cortes.push(escuchar(sala, j.token, (ev, d) => {
       if (ev === 'senal') señales.push({ para: j.id, ...d });
+      if (ev === 'sena') senas.push({ para: j.id, ...d });
       if (ev !== 'estado') return;
       j.estado = d; if (j === gente[0]) estado = d;
       if (primero && gente.every((x) => x.estado)) { primero = false; listo(); }
@@ -104,6 +106,45 @@ async function partida({ humanos, bots, flor, objetivo }) {
     assert.ok(señales.some((s) => s.para === gente[0].id && s.de === gente[1].id && s.datos.sdp === 'x'), 'la señal no llegó');
   }
 
+  // señas: el compañero las ve todas; cada rival, alrededor de una de cada cuatro
+  if (humanos >= 4) {
+    await new Promise((r) => setTimeout(r, 60));
+    const yo = gente[0], compa = gente[2], rivales = [gente[1], gente[3]];
+    assert.strictEqual(estado.jugadores.find((p) => p.id === compa.id).equipo, estado.jugadores.find((p) => p.id === yo.id).equipo);
+    senas.length = 0;
+    const N = 80;
+    for (let i = 0; i < N; i++) {
+      const r = await act(yo, { tipo: 'sena', sena: 'guino' });
+      if (r.codigo !== 200) { assert.ok(r.error === 'Las señas se hacen durante la mano', r.error); break; }
+    }
+    await new Promise((r) => setTimeout(r, 80));
+    const enviadas = senas.filter((x) => x.para === compa.id).length;
+    console.log(`  señas: el compañero vio ${enviadas}, los rivales ${rivales.map((rv) => senas.filter((x) => x.para === rv.id).length).join(' y ')}`);
+    if (enviadas > 20) {
+      for (const rv of rivales) {
+        const vistas = senas.filter((x) => x.para === rv.id).length;
+        assert.ok(vistas > enviadas * 0.08 && vistas < enviadas * 0.5, `un rival vio ${vistas} de ${enviadas} señas`);
+        assert.ok(senas.filter((x) => x.para === rv.id).every((x) => x.pescada === true));
+      }
+      assert.ok(senas.filter((x) => x.para === yo.id).length === 0, 'me llegó mi propia seña');
+    }
+    assert.strictEqual((await act(yo, { tipo: 'sena', sena: 'inventada' })).codigo, 400);
+    // cartas a la vista: solo las del compañero, solo si el anfitrión lo activa
+    assert.strictEqual(yo.estado.companeros, null);
+    assert.strictEqual((await act(gente[1], { tipo: 'ajustes', verCompanero: true })).codigo, 400, 'cualquiera cambió el ajuste');
+    assert.strictEqual((await act(yo, { tipo: 'ajustes', verCompanero: true })).codigo, 200);
+    await new Promise((r) => setTimeout(r, 60));
+    const c = yo.estado.companeros;
+    if (!yo.estado.juego.manoTerminada) {
+      const miAsiento = estado.jugadores.find((p) => p.id === yo.id).asiento;
+      const asientoCompa = estado.jugadores.find((p) => p.id === compa.id).asiento;
+      assert.ok(c && Array.isArray(c[asientoCompa]), 'no veo las cartas de mi compañero');
+      assert.deepStrictEqual(Object.keys(c).map(Number).filter((s) => s % 2 !== miAsiento % 2), [], 'veo cartas de un rival');
+      assert.deepStrictEqual(c[asientoCompa], compa.estado.juego.misCartas);
+    }
+    assert.strictEqual((await act(yo, { tipo: 'ajustes', verCompanero: false })).codigo, 200);
+  }
+
   // jugar hasta el final: cada humano hace una acción permitida al azar
   const inicio = Date.now();
   let jugadas = 0;
@@ -140,7 +181,7 @@ async function partida({ humanos, bots, flor, objetivo }) {
 }
 
 (async () => {
-  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, CLAVE_DUENO: 'secreta', PORT: PUERTO, DEMORA_BOT_MS: 3, PAUSA_MANO_MS: 8 }, stdio: ['ignore', 'pipe', 'inherit'] });
+  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, CLAVE_DUENO: 'secreta', PAUSA_SENA_MS: 0, PORT: PUERTO, DEMORA_BOT_MS: 3, PAUSA_MANO_MS: 8 }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((ok) => srv.stdout.once('data', ok));
   try {
     const salud = await pedir('GET', '/salud');

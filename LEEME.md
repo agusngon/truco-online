@@ -97,6 +97,17 @@ npm test
 
 Juega miles de partidas automáticas contra las reglas, prueba el intérprete de frases y levanta el servidor para jugar partidas completas por red.
 
+## Señas
+
+En mesas de 4 o 6, a la derecha de la mesa hay un panel de señas: levantar las cejas, guiñar el ojo, mueca a la derecha, mueca a la izquierda, morderse el labio, tirar un beso, abrir la boca y "tengo envido". Al apretar una, el gesto aparece un par de segundos sobre la cara de tu personaje.
+
+- Tu compañero siempre la ve, con un aviso y en la lista de señas de la mano.
+- Cada rival tiene una chance en cuatro de "pescarla". Si la pesca, la ve igual que tu compañero, marcada como pescada. Vos no sabés quién la vio.
+- Podés mentir: el juego no controla que la seña coincida con tus cartas.
+- Los bots que te tocan de compañero te hacen señas según sus cartas, con la convención clásica: cejas = ancho de espada, guiño = ancho de basto, mueca a la derecha = siete de espada, mueca a la izquierda = siete de oro, morderse el labio = un tres, beso = un dos, abrir la boca = un ancho falso, y "tengo envido" con 27 o más.
+
+**Cartas del compañero a la vista:** opción de la mesa, apagada por defecto. Quien armó la mesa la activa en la sala de espera o durante la partida desde el panel de señas. Con la opción activada, cada uno ve las cartas que le quedan a su compañero (pasando el mouse se agrandan); las de los rivales nunca.
+
 ## Personajes
 
 Cada jugador elige uno de 33 personajes dibujados para el juego: los de la barra (El Tanardo, El Pinocho, El Tima, El Filo, El Muso, Feche, El Mago Titi, El Perno) y otros como El Parrillero, La Rubia, La Diva o El Gaucho. En una mesa no se repiten: si el que querías ya está tomado, te toca otro y lo podés cambiar en la sala de espera. Los bots también reciben uno.

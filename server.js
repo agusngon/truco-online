@@ -12,7 +12,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { Truco } = require('./lib/truco');
+const { Truco, jerarquia, puntosEnvido, num } = require('./lib/truco');
 const { decidir } = require('./lib/bot');
 const PERSONAJES = require('./public/personajes');
 const IDS_PERSONAJES = new Set(PERSONAJES.map((p) => p.id));
@@ -30,6 +30,48 @@ const PUBLICO = path.join(__dirname, 'public');
 const PAUSA_ENTRE_MANOS = Number(process.env.PAUSA_MANO_MS || 6500);
 const DEMORA_BOT = Number(process.env.DEMORA_BOT_MS || 1100);
 const MAX_SALAS = 2000;
+const PAUSA_SENA = Number(process.env.PAUSA_SENA_MS ?? 900);
+
+/* ---------- señas ----------
+ * El compañero siempre ve la seña. Cada rival la "pesca" una de cada cuatro veces,
+ * como en la mesa de verdad cuando alguien está atento. Quien la hace no sabe quién la vio. */
+const SENAS = ['cejas', 'guino', 'mueca_der', 'mueca_izq', 'labio', 'beso', 'boca', 'envido'];
+const CHANCE_PESCAR = 4;
+
+function mandarSena(sala, de, sena) {
+  for (const p of sala.jugadores) {
+    if (p === de || p.asiento === null || p.bot) continue;
+    const compa = p.equipo === de.equipo;
+    if (!compa && crypto.randomInt(CHANCE_PESCAR) !== 0) continue;
+    for (const res of p.conexiones) enviar(res, 'sena', { de: de.id, sena, pescada: !compa, mano: sala.juego.numMano });
+  }
+}
+
+// Lo que un bot le marca a su compañero, según la convención de siempre.
+function senasDeBot(cartas) {
+  const out = [];
+  for (const c of cartas.slice().sort((a, b) => jerarquia(b) - jerarquia(a))) {
+    const s = { '1e': 'cejas', '1b': 'guino', '7e': 'mueca_der', '7o': 'mueca_izq' }[c] ||
+      (num(c) === 3 ? 'labio' : num(c) === 2 ? 'beso' : num(c) === 1 ? 'boca' : null);
+    if (s && !out.includes(s)) out.push(s);
+    if (out.length >= 2) break;
+  }
+  if (puntosEnvido(cartas) >= 27) out.push('envido');
+  return out;
+}
+
+function programarSenasBot(sala, g) {
+  const numMano = g.numMano;
+  for (const b of sala.jugadores) {
+    if (!b.bot || b.asiento === null || !hayHumanoEnEquipo(sala, b.equipo)) continue;
+    senasDeBot(g.mano.cartas[b.asiento]).forEach((sena, i) => {
+      setTimeout(() => {
+        if (sala.juego !== g || g.numMano !== numMano || g.mano.terminada || sala.fase !== 'jugando') return;
+        mandarSena(sala, b, sena);
+      }, 1500 + i * 1700 + Math.random() * 900);
+    });
+  }
+}
 
 // Huella de lo que hay publicado: cambia con cada actualización del juego.
 const VERSION = (() => {
@@ -78,7 +120,7 @@ function crearSala() {
     codigo: codigoNuevo(),
     tocada: Date.now(),
     jugadores: [],
-    ajustes: { objetivo: 30, flor: false },
+    ajustes: { objetivo: 30, flor: false, verCompanero: false },
     fase: 'sala', // sala | jugando | fin
     juego: null,
     anfitrion: null,
@@ -126,10 +168,20 @@ function estadoPara(sala, j) {
       conectado: conectado(p), enLlamada: p.enLlamada, personaje: p.personaje,
     })),
     juego: sala.juego ? sala.juego.vista(j.asiento === null ? -1 : j.asiento) : null,
+    companeros: cartasDeCompaneros(sala, j),
     proximaMano: sala.proximaMano,
     ahora: Date.now(),
     version: VERSION,
   };
+}
+
+/** Con "cartas a la vista" activado: las cartas que le quedan a cada compañero. */
+function cartasDeCompaneros(sala, j) {
+  const g = sala.juego;
+  if (!g || !sala.ajustes.verCompanero || j.asiento === null || g.mano.terminada) return null;
+  const out = {};
+  for (let s = 0; s < g.n; s++) if (s !== j.asiento && s % 2 === j.asiento % 2) out[s] = g.mano.quedan[s].slice();
+  return out;
 }
 
 function enviar(res, evento, datos) {
@@ -159,6 +211,7 @@ function avanzar(sala) {
         sala.timerMano = setTimeout(() => pasarDeMano(sala), PAUSA_ENTRE_MANOS);
       }
     } else {
+      if (sala.senasBot !== g.numMano) { sala.senasBot = g.numMano; programarSenasBot(sala, g); }
       for (const j of sala.jugadores) {
         if (!j.bot || j.asiento === null) continue;
         const opciones = { responde: !hayHumanoEnEquipo(sala, j.equipo) };
@@ -212,6 +265,9 @@ function accion(sala, j, m) {
     }
     case 'ajustes': {
       if (!esAnfitrion) return { error: 'Solo quien creó la sala puede cambiar las reglas' };
+      // ver las cartas del compañero se puede cambiar en cualquier momento; el resto, antes de repartir
+      if (typeof m.verCompanero === 'boolean') sala.ajustes.verCompanero = m.verCompanero;
+      if (m.objetivo === undefined && m.flor === undefined) return { ok: true };
       if (sala.fase !== 'sala') return { error: 'La partida ya empezó' };
       if (m.objetivo === 15 || m.objetivo === 30) sala.ajustes.objetivo = m.objetivo;
       if (typeof m.flor === 'boolean') sala.ajustes.flor = m.flor;
@@ -288,6 +344,15 @@ function accion(sala, j, m) {
       if (quien) return { error: `Ese personaje ya lo eligió ${quien.nombre}` };
       j.personaje = pedido;
       return { ok: true };
+    }
+    case 'sena': {
+      if (sala.fase !== 'jugando' || j.asiento === null || !g || g.mano.terminada) return { error: 'Las señas se hacen durante la mano' };
+      if (!SENAS.includes(m.sena)) return { error: 'No conozco esa seña' };
+      const ahora = Date.now();
+      if (ahora - (j.ultimaSena || 0) < PAUSA_SENA) return { error: 'Más despacio con las señas' };
+      j.ultimaSena = ahora;
+      mandarSena(sala, j, m.sena);
+      return { ok: true, quieto: true };
     }
     case 'llamada': {
       j.enLlamada = !!m.dentro;
@@ -426,7 +491,7 @@ const servidor = http.createServer(async (req, res) => {
       const r = buscar(m);
       if (r.error) return json(res, r.codigo, { error: r.error });
       const out = accion(r.sala, r.j, m);
-      if (out.ok) avanzar(r.sala);
+      if (out.ok && !out.quieto) avanzar(r.sala);
       return json(res, out.ok ? 200 : 400, out);
     }
 

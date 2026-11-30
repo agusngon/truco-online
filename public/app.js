@@ -28,6 +28,21 @@
   form.personaje = leer('truco:personaje');
   if (!NOMBRE_PERSONAJE[form.personaje] && PERSONAJES.length) form.personaje = PERSONAJES[Math.floor(Math.random() * PERSONAJES.length)].id;
   var eligiendo = false;       // el selector de personaje abierto en la sala de espera
+
+  /* señas: [emoji, botón, cómo se cuenta de otro, cómo se cuenta de vos, rótulo corto] */
+  var SENAS = {
+    cejas: ['🤨', 'Levantar las cejas', 'levantó las cejas', 'levantaste las cejas', 'cejas'],
+    guino: ['😉', 'Guiñar el ojo', 'guiñó el ojo', 'guiñaste el ojo', 'guiño'],
+    mueca_der: ['😏', 'Mueca a la derecha', 'hizo una mueca a la derecha', 'hiciste una mueca a la derecha', 'mueca →'],
+    mueca_izq: ['😏', 'Mueca a la izquierda', 'hizo una mueca a la izquierda', 'hiciste una mueca a la izquierda', '← mueca'],
+    labio: ['😬', 'Morderse el labio', 'se mordió el labio', 'te mordiste el labio', 'labio'],
+    beso: ['😘', 'Tirar un beso', 'tiró un beso', 'tiraste un beso', 'beso'],
+    boca: ['😮', 'Abrir la boca', 'abrió la boca', 'abriste la boca', 'boca'],
+    envido: ['😤', 'Tengo envido', 'avisó que tiene envido', 'avisaste que tenés envido', 'envido'],
+  };
+  var senasActivas = [];  // { id, sena, desde }: el gesto que se ve sobre la cara
+  var senasMano = [];     // lo que se vio en esta mano, para la lista del panel
+  var esperaSena = 0;
   var EXCLUSIVO = {};
   PERSONAJES.forEach(function (p) { if (p.exclusivo) EXCLUSIVO[p.id] = true; });
   // ?dueno=CLAVE en el link: se guarda en este navegador y se saca de la dirección
@@ -135,6 +150,7 @@
       recibirEstado(JSON.parse(e.data));
     });
     fuente.addEventListener('senal', function (e) { var d = JSON.parse(e.data); Voz.recibirSenal(d.de, d.datos); });
+    fuente.addEventListener('sena', function (e) { recibirSena(JSON.parse(e.data)); });
     fuente.addEventListener('fuera', function () { cerrarSesion('Te sacaron de la mesa.'); });
     fuente.onerror = function () {
       conectado = false; render();
@@ -216,10 +232,43 @@
     if (registro.length > 70) registro.shift();
   }
 
+  function activarSena(id, sena) {
+    senasActivas = senasActivas.filter(function (x) { return x.id !== id; });
+    senasActivas.push({ id: id, sena: sena, desde: Date.now() });
+    setTimeout(render, 2850);
+  }
+
+  function recibirSena(d) {
+    if (!estado || !estado.juego || d.mano !== estado.juego.numMano || !SENAS[d.sena]) return;
+    var j = estado.jugadores.find(function (x) { return x.id === d.de; });
+    if (!j) return;
+    activarSena(j.id, d.sena);
+    senasMano.push({ nombre: j.nombre, sena: d.sena, tipo: d.pescada ? 'pescada' : 'compa' });
+    if (senasMano.length > 12) senasMano.shift();
+    aviso(d.pescada ? '¡Le pescaste una seña a ' + j.nombre + '! ' + SENAS[d.sena][2].replace(/^./, function (c) { return c.toUpperCase(); }) + '.'
+      : j.nombre + ' te hizo una seña: ' + SENAS[d.sena][2] + '.', d.pescada ? 'pesca' : 'oi');
+    render();
+  }
+
+  function hacerSena(sena) {
+    if (Date.now() < esperaSena || !SENAS[sena]) return;
+    esperaSena = Date.now() + 1000;
+    setTimeout(render, 1050);
+    accion({ tipo: 'sena', sena: sena }).then(function (r) {
+      if (!r.ok) return;
+      activarSena(estado.yo, sena);
+      senasMano.push({ nombre: 'Vos', sena: sena, tipo: 'mia' });
+      if (senasMano.length > 12) senasMano.shift();
+      render();
+    });
+    render();
+  }
+
   function procesarEvento(ev, callado) {
     var g = estado.juego, mio = yo();
     switch (ev.t) {
       case 'reparto':
+        senasMano = []; senasActivas = [];
         anotarLinea('Mano ' + ev.num + '. ' + (nombreDe(ev.mano) === 'Vos' ? 'Sos mano.' : 'Es mano ' + esc(nombreDe(ev.mano)) + '.'), 'sep');
         break;
       case 'canto': {
@@ -520,6 +569,9 @@
     h += '<div class="grupo"><span class="selector">' +
       '<button data-a="flor" data-v="no" aria-pressed="' + (!a.flor) + '"' + des + '>Sin flor</button>' +
       '<button data-a="flor" data-v="si" aria-pressed="' + (!!a.flor) + '"' + des + '>Con flor</button></span></div>';
+    h += '<div class="grupo"><span>Cartas del compañero</span><span class="selector">' +
+      '<button data-a="ver-companero" data-v="no" aria-pressed="' + !a.verCompanero + '"' + des + '>Ocultas</button>' +
+      '<button data-a="ver-companero" data-v="si" aria-pressed="' + !!a.verCompanero + '"' + des + '>A la vista</button></span></div>';
     h += '</div>';
 
     var n0 = estado.jugadores.filter(function (j) { return j.equipo === 0; }).length, n1 = estado.jugadores.length - n0;
@@ -577,9 +629,11 @@
       var ps = posicion(k, g.n, RX, RY), pc = posicion(k, g.n, 23, 21);
       var toca = !g.manoTerminada && esperados.includes(a);
       h += '<div class="asiento' + (toca ? ' turno' : '') + (j.conectado ? '' : ' ido') + (j.id === estado.yo ? ' yo' : '') + (hablando[j.id] ? ' habla' : '') + '" data-jug="' + j.id + '" style="--x:' + ps.x.toFixed(1) + '%;--y:' + ps.y.toFixed(1) + '%">' +
-        cara(j) + '<span class="nombre">' + esc(j.id === estado.yo ? j.nombre + ' (vos)' : j.nombre) + '</span>' +
+        cara(j) + gestoDe(j.id, ahora) + '<span class="nombre">' + esc(j.id === estado.yo ? j.nombre + ' (vos)' : j.nombre) + '</span>' +
         '<span class="marcas">' + (g.mano === a ? '<span class="es-mano">mano</span>' : '') +
-        (j.id !== estado.yo ? '<span class="dorsos">' + '<i></i>'.repeat(g.quedan[a]) + '</span>' : '') +
+        (j.id === estado.yo ? '' : estado.companeros && estado.companeros[a]
+          ? '<span class="vista" title="Cartas de tu compañero">' + estado.companeros[a].map(function (c) { return naipe(c); }).join('') + '</span>'
+          : '<span class="dorsos">' + '<i></i>'.repeat(g.quedan[a]) + '</span>') +
         (!j.conectado ? '<span>sin conexión</span>' : '') + '</span>' +
         (!j.conectado && !j.bot && estado.anfitrion === estado.yo ? '<button class="boton chico suplente" data-a="a-bot" data-id="' + j.id + '">Que siga un bot</button>' : '') + '</div>';
 
@@ -627,9 +681,45 @@
       h += '<div class="col e' + e + '"><h3>' + nombreEquipo(e) + '</h3><div class="total">' + g.puntos[e] + '</div>' + fosforos(g.puntos[e], g.objetivo) + '</div>';
     });
     h += '</div><p class="meta">A ' + g.objetivo + (g.conFlor ? ', con flor' : ', sin flor') + '</p></div>';
+    if (g.n > 2 && mio && mio.asiento !== null) h += panelSenas(g);
     h += '<div class="registro" aria-label="Lo que pasó en la mesa">' + registro.map(function (r) { return '<p class="' + r.clase + '">' + r.html + '</p>'; }).join('') + '</div>';
     h += '</aside></div>';
     return h;
+  }
+
+  function gestoDe(id, ahora) {
+    var s = senasActivas.find(function (x) { return x.id === id && ahora - x.desde < 2800; });
+    if (!s) return '';
+    return '<span class="gesto" style="animation-delay:-' + (ahora - s.desde) + 'ms" aria-label="' + esc(SENAS[s.sena][1]) + '">' +
+      '<span class="emo">' + SENAS[s.sena][0] + '</span><span class="rotulo">' + esc(SENAS[s.sena][4]) + '</span></span>';
+  }
+
+  function panelSenas(g) {
+    var activo = !g.manoTerminada && !g.terminado && Date.now() >= esperaSena;
+    var h = '<section class="senas" aria-label="Señas"><h3>Señas</h3>' +
+      '<p class="ayuda">Tu compañero siempre las ve. Cada rival puede pescarla, una de cada cuatro veces.</p><div class="botones-senas">';
+    Object.keys(SENAS).forEach(function (id) {
+      var s = SENAS[id];
+      h += '<button class="boton-sena' + (id === 'envido' ? ' ancha' : '') + '" data-a="sena" data-sena="' + id + '"' + (activo ? '' : ' disabled') + '>' +
+        '<span class="emo">' + s[0] + '</span><span>' + s[1] + '</span></button>';
+    });
+    h += '</div>';
+    if (senasMano.length) {
+      h += '<ul class="senas-mano">' + senasMano.map(function (x) {
+        var s = SENAS[x.sena];
+        if (x.tipo === 'mia') return '<li class="mia">' + s[0] + ' Vos ' + s[3] + '</li>';
+        return '<li class="' + x.tipo + '">' + s[0] + ' <b>' + esc(x.nombre) + '</b> ' + s[2] + (x.tipo === 'pescada' ? ' <em>(pescada)</em>' : '') + '</li>';
+      }).join('') + '</ul>';
+    }
+    var vista = estado.ajustes.verCompanero;
+    if (estado.anfitrion === estado.yo) {
+      h += '<div class="opcion-vista"><span>Cartas del compañero</span><span class="selector">' +
+        '<button data-a="ver-companero" data-v="no" aria-pressed="' + !vista + '">Ocultas</button>' +
+        '<button data-a="ver-companero" data-v="si" aria-pressed="' + vista + '">A la vista</button></span></div>';
+    } else if (vista) {
+      h += '<p class="ayuda">En esta mesa se ven las cartas del compañero.</p>';
+    }
+    return h + '</section>';
   }
 
   function cartel(g, P) {
@@ -774,6 +864,8 @@
       case 'sacar': accion({ tipo: 'sacar', jugador: el.dataset.id }); break;
       case 'objetivo': accion({ tipo: 'ajustes', objetivo: Number(el.dataset.v) }); break;
       case 'flor': accion({ tipo: 'ajustes', flor: el.dataset.v === 'si' }); break;
+      case 'ver-companero': accion({ tipo: 'ajustes', verCompanero: el.dataset.v === 'si' }); break;
+      case 'sena': hacerSena(el.dataset.sena); break;
       case 'empezar': accion({ tipo: 'empezar' }); break;
       case 'jugar': accion({ tipo: 'jugar', carta: el.dataset.carta }); break;
       case 'cantar': cantar(el.dataset.que); break;
