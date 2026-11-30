@@ -84,10 +84,7 @@ async function partida({ humanos, bots, flor, objetivo }) {
     assert.strictEqual((await act(gente[0], { tipo: 'personaje', personaje: ajeno })).codigo, 400);
   }
   assert.strictEqual((await act(gente[0], { tipo: 'personaje', personaje: 'inventado' })).codigo, 400);
-  assert.ok(!pjs.includes('joveninversor'), 'el personaje del dueño le tocó a otro');
-  assert.strictEqual((await act(gente[0], { tipo: 'personaje', personaje: 'joveninversor' })).codigo, 400, 'cualquiera eligió el del dueño');
-  assert.strictEqual((await act(gente[0], { tipo: 'personaje', personaje: 'joveninversor', clave: 'mala' })).codigo, 400);
-  assert.strictEqual((await act(gente[0], { tipo: 'personaje', personaje: 'joveninversor', clave: 'secreta' })).codigo, 200, 'el dueño no pudo elegirlo');
+  if (!pjs.includes('gagagu')) assert.strictEqual((await act(gente[0], { tipo: 'personaje', personaje: 'gagagu' })).codigo, 200, 'Gagagu no se pudo elegir');
   const libre = PJ.find((p) => !pjs.includes(p.id) && !p.exclusivo);
   assert.strictEqual((await act(gente[0], { tipo: 'personaje', personaje: libre.id })).codigo, 200);
   // nadie ve cartas ajenas, y un token inventado no entra

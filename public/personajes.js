@@ -5,10 +5,10 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   return [
     {
-      "id": "joveninversor",
-      "nombre": "Joven Inversor",
+      "id": "gagagu",
+      "nombre": "Gagagu",
       "fondo": "#14110f",
-      "exclusivo": true
+      "destacado": true
     },
     {
       "id": "tanardo",

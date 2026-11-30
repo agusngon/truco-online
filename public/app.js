@@ -43,8 +43,8 @@
   var senasActivas = [];  // { id, sena, desde }: el gesto que se ve sobre la cara
   var senasMano = [];     // lo que se vio en esta mano, para la lista del panel
   var esperaSena = 0;
-  var EXCLUSIVO = {};
-  PERSONAJES.forEach(function (p) { if (p.exclusivo) EXCLUSIVO[p.id] = true; });
+  var EXCLUSIVO = {}, DESTACADO = {};
+  PERSONAJES.forEach(function (p) { if (p.exclusivo) EXCLUSIVO[p.id] = true; if (p.destacado || p.exclusivo) DESTACADO[p.id] = true; });
   // ?dueno=CLAVE en el link: se guarda en este navegador y se saca de la dirección
   (function () {
     var q = new URLSearchParams(location.search), c = q.get('dueno');
@@ -445,7 +445,7 @@
 
   function cara(j, chica) {
     var dentro = retrato(j.personaje) || esc((j.nombre || '?').trim().charAt(0).toUpperCase());
-    return '<span class="cara e' + j.equipo + (chica ? ' chica' : '') + (EXCLUSIVO[j.personaje] ? ' dueno' : '') + '" title="' + esc(NOMBRE_PERSONAJE[j.personaje] || '') + '">' + dentro +
+    return '<span class="cara e' + j.equipo + (chica ? ' chica' : '') + (DESTACADO[j.personaje] ? ' dueno' : '') + '" title="' + esc(NOMBRE_PERSONAJE[j.personaje] || '') + '">' + dentro +
       (j.bot ? '<span class="es-bot" aria-label="bot">🤖</span>' : '') +
       (j.enLlamada ? '<svg class="mic" aria-label="en la llamada"><use href="#ico-mic"/></svg>' : '') + '</span>';
   }
@@ -457,7 +457,7 @@
       var dueno = ocupados[p.id], mio = p.id === elegido;
       var bloqueado = p.exclusivo && !soyDueno && !mio;
       var titulo = bloqueado ? p.nombre + ': solo para el dueño del juego' : dueno && !mio ? 'Lo tiene ' + dueno : p.nombre;
-      return '<button type="button" class="personaje' + (mio ? ' elegido' : '') + (p.exclusivo ? ' exclusivo' : '') + '" role="radio" aria-checked="' + mio + '" data-a="elegir-personaje" data-id="' + p.id + '"' +
+      return '<button type="button" class="personaje' + (mio ? ' elegido' : '') + (p.exclusivo || p.destacado ? ' exclusivo' : '') + '" role="radio" aria-checked="' + mio + '" data-a="elegir-personaje" data-id="' + p.id + '"' +
         ((dueno && !mio) || bloqueado ? ' disabled' : '') + ' title="' + esc(titulo) + '">' +
         '<img src="personajes/' + p.id + '.svg" alt="' + esc(p.nombre) + '" draggable="false">' +
         (bloqueado ? '<span class="dueno">Solo el dueño</span>' : dueno && !mio ? '<span class="dueno">' + esc(dueno) + '</span>' : '') + '</button>';
@@ -536,7 +536,7 @@
     if (mio) {
       var ocupados = {};
       estado.jugadores.forEach(function (j) { if (j.id !== estado.yo && j.personaje) ocupados[j.personaje] = j.nombre; });
-      h += '<div class="mi-personaje' + (EXCLUSIVO[mio.personaje] ? ' dueno' : '') + '"><span class="retrato-grande">' + retrato(mio.personaje) + '</span>' +
+      h += '<div class="mi-personaje' + (DESTACADO[mio.personaje] ? ' dueno' : '') + '"><span class="retrato-grande">' + retrato(mio.personaje) + '</span>' +
         '<p>' + (eligiendo ? 'Elegí tu personaje. Ahora sos ' : 'Sos ') + '<b>' + esc(NOMBRE_PERSONAJE[mio.personaje] || '') + '</b></p>' +
         '<button class="boton ' + (eligiendo ? 'oro' : 'liso') + ' chico" data-a="cambiar-personaje" aria-expanded="' + eligiendo + '">' + (eligiendo ? 'Listo' : 'Cambiar personaje') + '</button></div>';
       if (eligiendo) h += selector(mio.personaje, ocupados, estado.soyDueno);

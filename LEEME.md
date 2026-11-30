@@ -87,7 +87,6 @@ Detalles que ayudan:
 | `PAUSA_MANO_MS` | Pausa entre manos | 6500 |
 | `DEMORA_BOT_MS` | Cuánto "piensan" los bots | 1100 |
 | `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` | Servidor TURN para redes cerradas | sin TURN |
-| `CLAVE_DUENO` | Clave para usar el personaje del dueño | sin clave: nadie lo usa |
 
 ## Pruebas
 
@@ -114,15 +113,9 @@ Cada jugador elige uno de 33 personajes dibujados para el juego: los de la barra
 
 Cada uno elige su personaje una vez adentro de la mesa, en la sala de espera.
 
-### El personaje del dueño
+### Gagagu
 
-"Joven Inversor" es exclusivo: aparece con corona en la lista, pero solo lo puede elegir quien entra con la clave del dueño. En la mesa se ve con un brillo dorado y una corona.
-
-1. En Render, en **Environment** del servicio, agregá la variable `CLAVE_DUENO` con una clave que solo sepas vos, y volvé a desplegar.
-2. Entrá una vez al juego desde tu navegador con `https://TU-SITIO.onrender.com/?dueno=TU_CLAVE`. La clave queda guardada en ese navegador y se borra de la dirección.
-3. Desde ahí, en la sala de espera, el personaje te aparece habilitado. En otro navegador o compu, repetí el paso 2.
-
-Sin la variable `CLAVE_DUENO`, nadie puede elegirlo. El fondo usa el logo de Joven Inversor (`herramientas/ji_mark_orange.png`), que es del dueño del juego.
+Gagagu es el rey: corona, capa, plata cayendo y el logo de Joven Inversor como monograma de fondo. Lo puede elegir cualquiera, y en la mesa se ve con un brillo dorado y una corona. El logo (`herramientas/ji_mark_orange.png`) es del dueño del juego.
 
 Los retratos son SVG en `public/personajes/` y se generan con `python3 herramientas/personajes.py`: para cambiar o sumar un personaje, se edita ese archivo y se vuelve a correr.
 

@@ -240,8 +240,8 @@ TORSO = f'<clipPath id="torso"><path d="{HOMBROS}"/></clipPath>'
 P = []
 
 
-def personaje(id_, nombre, fondo, capas, exclusivo=False, estilo=''):
-    P.append({'id': id_, 'nombre': nombre, 'fondo': fondo, 'capas': capas, 'exclusivo': exclusivo, 'estilo': estilo})
+def personaje(id_, nombre, fondo, capas, exclusivo=False, estilo='', destacado=False):
+    P.append({'id': id_, 'nombre': nombre, 'fondo': fondo, 'capas': capas, 'exclusivo': exclusivo, 'estilo': estilo, 'destacado': destacado})
 
 
 # 1. El Parrillero: gordo, barbudo, delantal
@@ -812,7 +812,7 @@ personaje('perno', 'El Perno', '#5bc0eb', [
 
 P[:] = P[PRIMEROS:] + P[:PRIMEROS]
 
-# ------------------------------------------------------------------ Joven Inversor: el dueño del juego
+# ------------------------------------------------------------------ Gagagu: el rey, con el logo de Joven Inversor
 with open(os.path.join(AQUI, 'ji_mark_orange.png'), 'rb') as f:
     LOGO_JI = 'data:image/png;base64,' + base64.b64encode(f.read()).decode()
 NARANJA, NEGRO, ORO = '#FF9C00', '#14110f', '#f5c518'
@@ -827,7 +827,7 @@ rayos = ''.join(f'<path d="M60 60 L{60 + 90 * __import__("math").cos(a * 3.14159
                 f'L{60 + 90 * __import__("math").cos((a + 15) * 3.14159 / 180):.1f} {60 + 90 * __import__("math").sin((a + 15) * 3.14159 / 180):.1f} Z" fill="{NARANJA}" opacity=".16"/>'
                 for a in range(0, 360, 30))
 moneda = lambda x, y, r: f'<circle cx="{x}" cy="{y}" r="{r}" fill="{ORO}" {S(1.6)}/><circle cx="{x}" cy="{y}" r="{r * .62}" fill="none" stroke="#c99a0a" stroke-width="1.2"/>'
-personaje('joveninversor', 'Joven Inversor', NEGRO, [
+personaje('gagagu', 'Gagagu', NEGRO, [
     f'<rect width="120" height="120" fill="{NEGRO}"/>',
     # el logo de Joven Inversor como monograma de fondo, al estilo de una marca de lujo
     f'<defs><image id="ji" href="{LOGO_JI}" width="15" height="15.1"/></defs>',
@@ -869,7 +869,7 @@ personaje('joveninversor', 'Joven Inversor', NEGRO, [
     f'<path d="M98 74 L110 66 L111 81 Z" fill="#2fc46a" {S(2)}/>',
     # destellos
     ''.join(f'<g class="titila" style="animation-delay:-{d}s">{estrella(x, y, r, "#fff6c2")}</g>' for x, y, r, d in [(22, 30, 4, 0), (100, 44, 3.6, .7), (18, 80, 3, 1.3), (64, 16, 2.6, .4), (40, 62, 0, 0)]),
-], exclusivo=True, estilo='''
+], destacado=True, estilo='''
 .rayos{transform-origin:60px 60px;animation:girar 26s linear infinite}
 .cae{animation:caer 3.4s linear infinite}
 .titila{transform-box:fill-box;transform-origin:center;animation:titilar 1.6s ease-in-out infinite}
@@ -895,7 +895,8 @@ if __name__ == '__main__':
     for per in P:
         with open(os.path.join(SALIDA, per['id'] + '.svg'), 'w', encoding='utf-8') as f:
             f.write(svg(per))
-    lista = [dict({'id': x['id'], 'nombre': x['nombre'], 'fondo': x['fondo']}, **({'exclusivo': True} if x['exclusivo'] else {})) for x in P]
+    lista = [dict({'id': x['id'], 'nombre': x['nombre'], 'fondo': x['fondo']},
+                  **({'exclusivo': True} if x['exclusivo'] else {}), **({'destacado': True} if x['destacado'] else {})) for x in P]
     with open(os.path.join(AQUI, '..', 'public', 'personajes.js'), 'w', encoding='utf-8') as f:
         f.write('/* Generado por herramientas/personajes.py: la lista de personajes que se pueden elegir. */\n')
         f.write('(function (raiz, fabrica) {\n'
