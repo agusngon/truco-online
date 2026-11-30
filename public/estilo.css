@@ -12,8 +12,8 @@
   --rojo: #c8452c;
   --azul: #5b8fc7;
   --verde: #4e8b4a;
-  --eq0: var(--azul);
-  --eq1: var(--rojo);
+  --eq0: #3f8ee8;   /* tu equipo */
+  --eq1: #e5483a;   /* los rivales */
   --cartel: 'Alfa Slab One', Georgia, serif;
   --texto: 'Barlow', system-ui, sans-serif;
   --mano-escrita: 'Caveat', 'Segoe Print', cursive;
@@ -102,7 +102,9 @@ h1, h2, h3, p { margin: 0; }
 .equipos { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .equipo { border-radius: 14px; padding: 1rem; background: #1d120c; border-top: 6px solid var(--eq); min-height: 220px; display: flex; flex-direction: column; gap: .55rem; }
 .equipo.e0 { --eq: var(--eq0); } .equipo.e1 { --eq: var(--eq1); }
-.equipo h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: .2rem; }
+.equipo h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: .2rem; display: flex; align-items: center; gap: .5rem; }
+.equipo h2 small { font-size: .78rem; font-weight: 700; color: #fff; background: var(--eq); border-radius: 4px; padding: .1em .45em; }
+.equipo.e0 { background: linear-gradient(rgba(63, 142, 232, .12), transparent 40%), #1d120c; } .equipo.e1 { background: linear-gradient(rgba(229, 72, 58, .1), transparent 40%), #1d120c; }
 .equipo .jug { display: flex; align-items: center; gap: .6rem; padding: .5rem .6rem; border-radius: 10px; background: rgba(251, 243, 223, .09); }
 .equipo .jug .nombre { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .equipo .jug .dato { font-size: .85rem; color: var(--crema-apagada); }
@@ -126,7 +128,7 @@ h1, h2, h3, p { margin: 0; }
 .cara.e1 { --eq: var(--eq1); }
 .cara.chica { width: 32px; height: 32px; font-size: .95rem; box-shadow: none; }
 .cara .mic { position: absolute; right: -5px; bottom: -5px; width: 19px; height: 19px; border-radius: 50%; background: var(--tinta); color: var(--crema); padding: 2px; }
-[data-jug].habla .cara { box-shadow: 0 0 0 3px var(--madera), 0 0 0 6px #7fe08a, 0 0 16px #7fe08a; }
+[data-jug].habla .cara, .asiento.habla .cara, .asiento.turno.habla .cara { box-shadow: 0 0 0 3px var(--madera), 0 0 0 6px #7fe08a, 0 0 16px #7fe08a; }
 .cara { padding: 3px; }
 .cara img { width: 100%; height: 100%; border-radius: 50%; display: block; }
 .cara .es-bot { position: absolute; left: -6px; top: -6px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--crema); box-shadow: 0 0 0 1.5px var(--tinta); }
@@ -228,11 +230,20 @@ h1, h2, h3, p { margin: 0; }
 .asiento .dorsos i { width: 10px; height: 15px; border-radius: 2px; background: url(cartas/dorso.webp) center / cover; box-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
 .asiento .es-mano { background: var(--oro); color: var(--tinta); border-radius: 4px; padding: 0 .35em; }
 .asiento.turno .cara { box-shadow: 0 0 0 3px var(--madera), 0 0 0 6px var(--oro), 0 0 18px var(--oro); }
-.asiento.turno .nombre { background: var(--oro); color: var(--tinta); }
+.asiento.turno .nombre { box-shadow: 0 0 0 2.5px var(--oro), 0 0 14px rgba(233, 181, 38, .8); }
 .asiento.ido .cara, .asiento.ido .nombre { opacity: .55; }
 .asiento .suplente { font-size: .74rem; padding: .25em .5em; white-space: nowrap; }
-.asiento.yo .nombre { background: var(--crema); color: var(--tinta); }
-.asiento.yo.turno .nombre { background: var(--oro); }
+/* cada asiento con el color de su equipo: cartel del nombre, aro de la cara y un halo en el piso */
+.asiento.e0 .nombre { background: var(--eq0); color: #fff; }
+.asiento.e1 .nombre { background: var(--eq1); color: #fff; }
+.asiento .cara { padding: 4px; box-shadow: 0 0 0 3px var(--madera), 0 0 16px 2px var(--eq); }
+.asiento::before { content: ''; position: absolute; left: 50%; top: -14px; width: 104px; height: 104px; transform: translateX(-50%); border-radius: 50%; z-index: -1; pointer-events: none; }
+.asiento.e0::before { background: radial-gradient(circle, rgba(63, 142, 232, .5), rgba(63, 142, 232, .14) 45%, transparent 70%); }
+.asiento.e1::before { background: radial-gradient(circle, rgba(229, 72, 58, .5), rgba(229, 72, 58, .14) 45%, transparent 70%); }
+.asiento .lado:empty { display: none; }
+.asiento .lado { border-radius: 4px; padding: 0 .4em; font-weight: 700; color: #fff; }
+.asiento.e0 .lado { background: #2a64a8; } .asiento.e1 .lado { background: #a8322a; }
+.asiento.yo .nombre { box-shadow: 0 0 0 2px #fff; }
 
 .jugadas { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); display: flex; z-index: 1; }
 .jugadas .naipe { margin-left: calc(var(--naipe-w) * -.36); box-shadow: 0 2px 5px rgba(0, 0, 0, .45); }
@@ -307,7 +318,8 @@ h1, h2, h3, p { margin: 0; }
 .anotador .col { text-align: center; padding: 0 .3rem; }
 .anotador .col + .col { border-left: 2px solid rgba(251, 243, 223, .18); }
 .anotador h3 { font-family: var(--mano-escrita); font-size: 1.7rem; font-weight: 700; line-height: 1; }
-.anotador .col.e0 h3 { color: #9cc3ee; } .anotador .col.e1 h3 { color: #f09680; }
+.anotador .col.e0 h3 { color: #7db4f5; } .anotador .col.e1 h3 { color: #f5826f; }
+.anotador .col.e0 .total { color: #b9d6fa; } .anotador .col.e1 .total { color: #fab4a6; }
 .anotador .total { font-family: var(--cartel); font-size: 2rem; line-height: 1.1; }
 .anotador svg { width: 100%; max-width: 92px; height: auto; display: block; margin: .3rem auto 0; }
 .anotador .meta { text-align: center; color: var(--crema-apagada); font-size: .88rem; margin-top: .6rem; }
@@ -376,7 +388,7 @@ h1, h2, h3, p { margin: 0; }
 }
 .kill.con-tag { box-shadow: inset 0 0 0 1.5px rgba(255, 80, 90, .7), 0 4px 10px rgba(0, 0, 0, .35); }
 .k-quien { display: inline-flex; align-items: center; gap: .3rem; }
-.k-quien.e0 { color: #9cc3ee; } .k-quien.e1 { color: #f09680; }
+.k-quien.e0 { color: #7db4f5; } .k-quien.e1 { color: #f5826f; }
 .k-cara { width: 22px; height: 22px; border-radius: 50%; overflow: hidden; flex: none; }
 .k-cara img { width: 100%; height: 100%; display: block; }
 .k-mira { width: 17px; height: 17px; color: #fbf3df; flex: none; }
@@ -421,7 +433,7 @@ h1, h2, h3, p { margin: 0; }
 .senas-mano { list-style: none; margin: .6rem 0 0; padding: .5rem 0 0; border-top: 1px solid rgba(251, 243, 223, .15); font-size: .82rem; max-height: 120px; overflow-y: auto; }
 .senas-mano li { padding: .1rem 0; color: var(--crema-apagada); }
 .senas-mano li b { color: var(--crema); }
-.senas-mano li.compa b { color: #9cc3ee; }
+.senas-mano li.compa b { color: #7db4f5; }
 .senas-mano li.pescada { color: #f3c37a; }
 .senas-mano li em { font-style: normal; font-size: .75rem; }
 .opcion-vista { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin-top: .7rem; font-size: .82rem; color: var(--crema-apagada); }

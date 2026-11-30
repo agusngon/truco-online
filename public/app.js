@@ -458,13 +458,20 @@
 
   function ico(nombre) { return '<svg class="ico" aria-hidden="true"><use href="#ico-' + nombre + '"/></svg>'; }
 
+  /** Colores relativos a quien mira: tu equipo siempre azul, los rivales siempre rojo. */
+  function bando(equipo) {
+    var mio = estado && yo();
+    if (!mio || mio.equipo === undefined || mio.equipo === null) return 'e' + equipo;
+    return equipo === mio.equipo ? 'e0 aliado' : 'e1 rival';
+  }
+
   function retrato(id) {
     return NOMBRE_PERSONAJE[id] ? '<img src="personajes/' + id + '.svg" alt="" draggable="false">' : '';
   }
 
   function cara(j, chica) {
     var dentro = retrato(j.personaje) || esc((j.nombre || '?').trim().charAt(0).toUpperCase());
-    return '<span class="cara e' + j.equipo + (chica ? ' chica' : '') + (DESTACADO[j.personaje] ? ' dueno' : '') + '" title="' + esc(NOMBRE_PERSONAJE[j.personaje] || '') + '">' + dentro +
+    return '<span class="cara ' + bando(j.equipo) + (chica ? ' chica' : '') + (DESTACADO[j.personaje] ? ' dueno' : '') + '" title="' + esc(NOMBRE_PERSONAJE[j.personaje] || '') + '">' + dentro +
       (j.bot ? '<span class="es-bot" aria-label="bot">🤖</span>' : '') +
       (j.enLlamada ? '<svg class="mic" aria-label="en la llamada"><use href="#ico-mic"/></svg>' : '') + '</span>';
   }
@@ -564,7 +571,7 @@
     [0, 1].forEach(function (e) {
       var lista = estado.jugadores.filter(function (j) { return j.equipo === e; });
       var mio = yo();
-      h += '<div class="equipo e' + e + '"><h2>Equipo ' + (e + 1) + '</h2>';
+      h += '<div class="equipo ' + bando(e) + '"><h2>Equipo ' + (e + 1) + (mio && mio.equipo === e ? ' <small>tu equipo</small>' : '') + '</h2>';
       lista.forEach(function (j) {
         h += '<div class="jug' + (j.conectado ? '' : ' ido') + (hablando[j.id] ? ' habla' : '') + '" data-jug="' + j.id + '">' + cara(j, true) +
           '<span class="nombre">' + esc(j.nombre) + (j.id === estado.yo ? ' (vos)' : '') + '</span>' +
@@ -679,7 +686,7 @@
   function quienKill(a) {
     var j = jugadorEn(a);
     if (!j) return '';
-    return '<span class="k-quien e' + j.equipo + '">' + (retrato(j.personaje) ? '<span class="k-cara">' + retrato(j.personaje) + '</span>' : '') + esc(j.id === estado.yo ? 'Vos' : j.nombre) + '</span>';
+    return '<span class="k-quien ' + bando(j.equipo) + '">' + (retrato(j.personaje) ? '<span class="k-cara">' + retrato(j.personaje) + '</span>' : '') + esc(j.id === estado.yo ? 'Vos' : j.nombre) + '</span>';
   }
   function renderKillfeed(ahora) {
     killfeed = killfeed.filter(function (k) { return ahora - k.desde < 7000; });
@@ -688,7 +695,7 @@
       var h = '<div class="kill' + (k.tag ? ' con-tag' : '') + '" style="animation-delay:-' + (ahora - k.desde) + 'ms">';
       if (k.tipo === 'baza') h += quienKill(k.a) + '<svg class="k-mira"><use href="#mira"/></svg>' + quienKill(k.v);
       else if (k.tipo === 'parda') h += '<span class="k-texto">Parda en ' + k.cual + '</span>';
-      else h += '<span class="k-quien e' + k.equipo + '">' + nombreEquipo(k.equipo) + '</span><span class="k-texto">' + esc(k.texto) + '</span>';
+      else h += '<span class="k-quien ' + bando(k.equipo) + '">' + nombreEquipo(k.equipo) + '</span><span class="k-texto">' + esc(k.texto) + '</span>';
       if (k.tag) h += '<b class="k-tag">' + k.tag + '</b>';
       return h + '</div>';
     }).join('') + '</div>';
@@ -717,9 +724,11 @@
       var k = (a - miAsiento + g.n) % g.n;
       var ps = posicion(k, g.n, RX, RY), pc = posicion(k, g.n, CX, CY);
       var toca = !g.manoTerminada && esperados.includes(a);
-      h += '<div class="asiento' + (toca ? ' turno' : '') + (j.conectado ? '' : ' ido') + (j.id === estado.yo ? ' yo' : '') + (hablando[j.id] ? ' habla' : '') + '" data-jug="' + j.id + '" style="--x:' + ps.x.toFixed(1) + '%;--y:' + ps.y.toFixed(1) + '%">' +
+      var lado = bando(j.equipo);
+      h += '<div class="asiento ' + lado + (toca ? ' turno' : '') + (j.conectado ? '' : ' ido') + (j.id === estado.yo ? ' yo' : '') + (hablando[j.id] ? ' habla' : '') + '" data-jug="' + j.id + '" style="--x:' + ps.x.toFixed(1) + '%;--y:' + ps.y.toFixed(1) + '%">' +
         cara(j) + gestoDe(j.id, ahora) + '<span class="nombre">' + esc(j.id === estado.yo ? j.nombre + ' (vos)' : j.nombre) + '</span>' +
-        '<span class="marcas">' + (g.mano === a ? '<span class="es-mano">mano</span>' : '') +
+        '<span class="marcas">' + (j.id === estado.yo ? '' : '<span class="lado">' + (lado.indexOf('aliado') >= 0 ? 'compa' : lado.indexOf('rival') >= 0 ? 'rival' : '') + '</span>') +
+        (g.mano === a ? '<span class="es-mano">mano</span>' : '') +
         (j.id === estado.yo ? '' : estado.companeros && estado.companeros[a]
           ? '<span class="vista" title="Cartas de tu compañero">' + estado.companeros[a].map(function (c) { return naipe(c); }).join('') + '</span>'
           : '<span class="dorsos">' + '<i></i>'.repeat(g.quedan[a]) + '</span>') +
@@ -743,7 +752,7 @@
       var j = jugadorEn(b.asiento); if (!j) return;
       var k = (b.asiento - miAsiento + g.n) % g.n, ps = posicion(k, g.n, 40, 36);
       var gx = Math.max(chico ? 24 : 12, Math.min(chico ? 76 : 88, ps.x));
-      h += '<div class="globo e' + j.equipo + (ps.y < 35 ? ' abajo' : '') + '" style="--x:' + gx.toFixed(1) + '%;--y:' + ps.y.toFixed(1) + '%;animation-delay:-' + (ahora - b.desde) + 'ms">' + esc(b.texto) + '</div>';
+      h += '<div class="globo ' + bando(j.equipo) + (ps.y < 35 ? ' abajo' : '') + '" style="--x:' + gx.toFixed(1) + '%;--y:' + ps.y.toFixed(1) + '%;animation-delay:-' + (ahora - b.desde) + 'ms">' + esc(b.texto) + '</div>';
     });
     h += '</div>' + renderKillfeed(ahora) + '</div>';
 
@@ -767,7 +776,7 @@
     h += '<aside class="lateral"><div class="anotador"><div class="cols">';
     var orden = mio && mio.asiento !== null ? [mio.equipo, 1 - mio.equipo] : [0, 1];
     orden.forEach(function (e) {
-      h += '<div class="col e' + e + '"><h3>' + nombreEquipo(e) + '</h3><div class="total">' + g.puntos[e] + '</div>' + fosforos(g.puntos[e], g.objetivo) + '</div>';
+      h += '<div class="col ' + bando(e) + '"><h3>' + nombreEquipo(e) + '</h3><div class="total">' + g.puntos[e] + '</div>' + fosforos(g.puntos[e], g.objetivo) + '</div>';
     });
     h += '</div><p class="meta">A ' + g.objetivo + (g.conFlor ? ', con flor' : ', sin flor') + '</p></div>';
     if (g.n > 2 && mio && mio.asiento !== null) h += panelSenas(g);
