@@ -269,6 +269,7 @@
     switch (ev.t) {
       case 'reparto':
         senasMano = []; senasActivas = [];
+        if (!callado) killfeed = [];
         anotarLinea('Mano ' + ev.num + '. ' + (nombreDe(ev.mano) === 'Vos' ? 'Sos mano.' : 'Es mano ' + esc(nombreDe(ev.mano)) + '.'), 'sep');
         break;
       case 'canto': {
@@ -291,6 +292,16 @@
         break;
       case 'baza': {
         var cual = ['Primera', 'Segunda', 'Tercera'][ev.baza];
+        if (!callado) {
+          var bz = g.bazas[ev.baza];
+          if (ev.gana === 'parda') kill({ tipo: 'parda', cual: cual.toLowerCase() });
+          else if (bz) {
+            var victima = null, mejor = -1;
+            bz.jugadas.forEach(function (x) { if (x.asiento % 2 !== ev.gana && jerarquia(x.carta) > mejor) { mejor = jerarquia(x.carta); victima = x.asiento; } });
+            var primeraSangre = ev.baza === 0;
+            kill({ tipo: 'baza', a: ev.asiento, v: victima, tag: primeraSangre ? 'PRIMERA SANGRE' : '' });
+          }
+        }
         anotarLinea(ev.gana === 'parda' ? cual + ': parda' : cual + ' para ' + nombreEquipo(ev.gana, true) + ' (' + esc(nombreDe(ev.asiento)) + ')');
         break;
       }
@@ -299,6 +310,7 @@
           return '<b>' + esc(nombreDe(x.asiento)) + '</b> ' + (x.buenas ? 'son buenas' : x.tantos + (x.mejores ? ' son mejores' : ''));
         });
         anotarLinea((ev.juego === 'flor' ? 'Flor: ' : 'Envido: ') + partes.join(', '));
+        if (!callado) kill({ tipo: 'tag', equipo: ev.gana, texto: (ev.juego === 'flor' ? 'flor' : 'envido') + ' por ' + ev.pts });
         if (callado) break;
         d.forEach(function (x, i) {
           setTimeout(function () {
@@ -307,6 +319,13 @@
             render();
           }, 700 + i * 1100);
         });
+        break;
+      }
+      case 'finMano': {
+        if (callado) break;
+        if (ev.motivo === 'noquiero') kill({ tipo: 'tag', equipo: ev.gana, texto: 'no le quisieron', tag: 'HEADSHOT' });
+        else if (ev.motivo === 'mazo') kill({ tipo: 'tag', equipo: 1 - ev.gana, texto: 'se fueron al mazo', tag: '☠' });
+        else if (g.bazas.every(function (b) { return b.gana === ev.gana || b.gana === null; })) kill({ tipo: 'tag', equipo: ev.gana, texto: 'ganaron sin perder una', tag: 'FLAWLESS' });
         break;
       }
       case 'puntos':
@@ -508,7 +527,7 @@
 
   function barra() {
     var v = Voz.estado, h = '';
-    h += '<header class="barra"><span class="marca">Truco</span>';
+    h += '<header class="barra"><span class="marca">Truco<small>AD TEAM</small></span>';
     h += '<span class="sala">Mesa <b>' + esc(estado.sala) + '</b><button class="boton liso chico" data-a="copiar">Copiar invitación</button></span>';
     h += '<span class="hueco"></span><span class="voz">';
     if (!v.enLlamada) {
@@ -609,6 +628,72 @@
     return '<svg viewBox="0 0 92 ' + alto + '" aria-hidden="true">' + s + '</svg>';
   }
 
+  /* ---------- el escenario alrededor de la mesa ---------- */
+  function agujero(x, y, t, giro) {
+    return '<svg class="agujero" style="left:' + x + '%;top:' + y + '%;width:' + t + 'px;height:' + t + 'px;transform:translate(-50%,-50%) rotate(' + (giro || 0) + 'deg)"><use href="#agujero"/></svg>';
+  }
+  function vaina(x, y, giro) {
+    return '<svg class="vaina" style="left:' + x + '%;top:' + y + '%;transform:rotate(' + giro + 'deg)"><use href="#vaina"/></svg>';
+  }
+  var BARANDA = (function () {
+    // agujeros de bala sobre la baranda de madera
+    var h = '';
+    [[205, 14], [332, 12], [98, 15], [150, 11], [28, 13]].forEach(function (p) {
+      var a = p[0] * Math.PI / 180;
+      h += agujero((50 + 43.6 * Math.cos(a)).toFixed(1), (50 + 41.6 * Math.sin(a)).toFixed(1), p[1], p[0]);
+    });
+    return h;
+  })();
+  var DECO_IZQ = '<div class="deco izq" aria-hidden="true">' +
+    '<div class="poster se-busca"><span class="cinta"></span>' +
+    '<b class="titulo">SE BUSCA</b><img src="personajes/pinocho.svg" alt=""><b class="quien">PINOCHO</b>' +
+    '<span class="motivo">por no devolver la guita</span><span class="recompensa">RECOMPENSA $$$</span>' +
+    agujero(78, 24, 20, 30) + '</div>' +
+    '<div class="sticker pufeta"><span>GORDO</span><span>PUFETA</span></div>' +
+    vaina(18, 92, 70) + vaina(36, 96, -20) + vaina(70, 90, 110) + '</div>';
+  var DECO_DER = '<div class="deco der" aria-hidden="true">' +
+    '<div class="poster perno"><span class="clavo"></span><span class="clavo otro"></span>' +
+    '<img src="personajes/perno.svg" alt=""><b>FILO,</b><b>PEDAZO</b><b>DE PERNO</b></div>' +
+    '<div class="diana"><svg viewBox="0 0 100 100">' +
+    [46, 38, 30, 22, 14, 6].map(function (r, i) { return '<circle cx="50" cy="50" r="' + r + '" fill="' + (i % 2 ? '#fbf3df' : '#c8452c') + '" stroke="#2a1a12" stroke-width="1.5"/>'; }).join('') +
+    '<path d="M50 2v96M2 50h96" stroke="#2a1a12" stroke-width=".8" opacity=".4"/>' +
+    '<use href="#agujero" x="42" y="41" width="13" height="13"/><use href="#agujero" x="58" y="30" width="11" height="11"/><use href="#agujero" x="30" y="60" width="11" height="11"/>' +
+    '</svg><span class="sello">HEADSHOT</span></div>' +
+    vaina(24, 94, -60) + vaina(62, 97, 15) + '</div>';
+  var MARCA_AGUA = '<div class="marca-agua" aria-hidden="true"><svg class="mira-grande"><use href="#mira"/></svg><span>AD TEAM</span></div>';
+
+  /* ---------- kill feed: la mano contada como una partida de tiros ---------- */
+  var killfeed = [];
+  function jerarquia(c) {
+    var n = parseInt(c, 10), p = c.slice(-1);
+    if (n === 1 && p === 'e') return 14; if (n === 1 && p === 'b') return 13;
+    if (n === 7 && p === 'e') return 12; if (n === 7 && p === 'o') return 11;
+    return { 3: 10, 2: 9, 1: 8, 12: 7, 11: 6, 10: 5, 7: 4, 6: 3, 5: 2, 4: 1 }[n];
+  }
+  function kill(linea) {
+    linea.desde = Date.now();
+    killfeed.push(linea);
+    if (killfeed.length > 6) killfeed.shift();
+    setTimeout(render, 7100);
+  }
+  function quienKill(a) {
+    var j = jugadorEn(a);
+    if (!j) return '';
+    return '<span class="k-quien e' + j.equipo + '">' + (retrato(j.personaje) ? '<span class="k-cara">' + retrato(j.personaje) + '</span>' : '') + esc(j.id === estado.yo ? 'Vos' : j.nombre) + '</span>';
+  }
+  function renderKillfeed(ahora) {
+    killfeed = killfeed.filter(function (k) { return ahora - k.desde < 7000; });
+    if (!killfeed.length) return '';
+    return '<div class="killfeed" aria-live="off">' + killfeed.slice(-4).map(function (k) {
+      var h = '<div class="kill' + (k.tag ? ' con-tag' : '') + '" style="animation-delay:-' + (ahora - k.desde) + 'ms">';
+      if (k.tipo === 'baza') h += quienKill(k.a) + '<svg class="k-mira"><use href="#mira"/></svg>' + quienKill(k.v);
+      else if (k.tipo === 'parda') h += '<span class="k-texto">Parda en ' + k.cual + '</span>';
+      else h += '<span class="k-quien e' + k.equipo + '">' + nombreEquipo(k.equipo) + '</span><span class="k-texto">' + esc(k.texto) + '</span>';
+      if (k.tag) h += '<b class="k-tag">' + k.tag + '</b>';
+      return h + '</div>';
+    }).join('') + '</div>';
+  }
+
   function renderMesa() {
     var g = estado.juego, mio = yo();
     var miAsiento = mio && mio.asiento !== null ? mio.asiento : 0;
@@ -616,7 +701,8 @@
     var h = '<div class="juego"><div class="centro-juego">';
 
     /* --- la mesa --- */
-    h += '<div class="mesa" style="margin:26px auto 30px"><div class="pano"></div>';
+    h += '<div class="escena">' + DECO_IZQ + DECO_DER;
+    h += '<div class="mesa"><div class="baranda"></div><div class="pano">' + MARCA_AGUA + '</div>' + BARANDA;
     var nivel = g.truco.nivel;
     h += '<div class="apuesta">' + (nivel ? ['', 'Truco', 'Retruco', 'Vale cuatro'][nivel] + '<small>la mano vale ' + (nivel + 1) + '</small>' : 'Mano ' + g.numMano) + '</div>';
 
@@ -656,7 +742,7 @@
       var gx = Math.max(chico ? 24 : 12, Math.min(chico ? 76 : 88, ps.x));
       h += '<div class="globo e' + j.equipo + (ps.y < 35 ? ' abajo' : '') + '" style="--x:' + gx.toFixed(1) + '%;--y:' + ps.y.toFixed(1) + '%;animation-delay:-' + (ahora - b.desde) + 'ms">' + esc(b.texto) + '</div>';
     });
-    h += '</div>';
+    h += '</div>' + renderKillfeed(ahora) + '</div>';
 
     /* --- cartel, mano y cantos --- */
     if (g.terminado) h += resumenFinal(g);
