@@ -58,7 +58,7 @@ h1, h2, h3, p { margin: 0; }
 .boton .ico:only-child { margin-right: 0; }
 
 /* ---------- inicio ---------- */
-.inicio { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 4vw; max-width: 1080px; margin: 0 auto; padding: 5vh 6vw; }
+.inicio { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; gap: 4vw; max-width: 1080px; margin: 0 auto; padding: 5vh 6vw; }
 .inicio h1 { font-family: var(--cartel); font-weight: 400; font-size: clamp(4.5rem, 13vw, 9.5rem); line-height: .86; color: var(--oro); text-shadow: 0 5px 0 #6b3d08, 0 12px 26px rgba(0, 0, 0, .55); letter-spacing: -.01em; }
 .inicio .bajada { font-size: 1.3rem; max-width: 24ch; margin-top: 1.4rem; color: var(--crema); }
 .inicio .abanico { position: relative; height: 170px; margin-top: 2.2rem; --naipe-w: 104px; }
@@ -150,7 +150,7 @@ h1, h2, h3, p { margin: 0; }
 .entrada .sos { margin-top: .35rem; font-size: .95rem; color: #6d5e49; }
 .entrada .sos b { color: var(--tinta); }
 .entrada .elegi { font-weight: 600; margin: 1rem 0 .5rem; }
-.entrada .personajes { grid-template-columns: repeat(6, 1fr); gap: .5rem; }
+.entrada .personajes { grid-template-columns: repeat(8, 1fr); gap: .45rem; }
 
 .mi-personaje { display: flex; align-items: center; gap: 1rem; margin: 0 0 1rem; }
 .mi-personaje .retrato-grande { width: 72px; height: 72px; background: var(--crema); }
@@ -297,7 +297,7 @@ h1, h2, h3, p { margin: 0; }
 @media (max-width: 720px) {
   .inicio { grid-template-columns: 1fr; padding: 4vh 6vw; gap: 2rem; }
   .inicio .abanico { display: none; }
-  .entrada .personajes { grid-template-columns: repeat(5, 1fr); }
+  .entrada .personajes { grid-template-columns: repeat(6, 1fr); }
   .creditos { margin-top: 0; }
   .equipos { grid-template-columns: 1fr; }
   .equipo { min-height: 0; }

@@ -5,6 +5,46 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   return [
     {
+      "id": "tanardo",
+      "nombre": "El Tanardo",
+      "fondo": "#f2c230"
+    },
+    {
+      "id": "pinocho",
+      "nombre": "El Pinocho",
+      "fondo": "#2f7a3a"
+    },
+    {
+      "id": "tima",
+      "nombre": "El Tima",
+      "fondo": "#22202b"
+    },
+    {
+      "id": "filo",
+      "nombre": "El Filo",
+      "fondo": "#ff7a3d"
+    },
+    {
+      "id": "muso",
+      "nombre": "El Muso",
+      "fondo": "#2fb5a0"
+    },
+    {
+      "id": "feche",
+      "nombre": "Feche",
+      "fondo": "#b07a4a"
+    },
+    {
+      "id": "magotiti",
+      "nombre": "El Mago Titi",
+      "fondo": "#2b2160"
+    },
+    {
+      "id": "perno",
+      "nombre": "El Perno",
+      "fondo": "#5bc0eb"
+    },
+    {
       "id": "parrillero",
       "nombre": "El Parrillero",
       "fondo": "#e07a3c"
