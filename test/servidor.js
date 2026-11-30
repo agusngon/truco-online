@@ -82,7 +82,11 @@ async function partida({ humanos, bots, flor, objetivo }) {
     assert.strictEqual((await act(gente[0], { tipo: 'personaje', personaje: ajeno })).codigo, 400);
   }
   assert.strictEqual((await act(gente[0], { tipo: 'personaje', personaje: 'inventado' })).codigo, 400);
-  const libre = PJ.find((p) => !pjs.includes(p.id));
+  assert.ok(!pjs.includes('joveninversor'), 'el personaje del dueño le tocó a otro');
+  assert.strictEqual((await act(gente[0], { tipo: 'personaje', personaje: 'joveninversor' })).codigo, 400, 'cualquiera eligió el del dueño');
+  assert.strictEqual((await act(gente[0], { tipo: 'personaje', personaje: 'joveninversor', clave: 'mala' })).codigo, 400);
+  assert.strictEqual((await act(gente[0], { tipo: 'personaje', personaje: 'joveninversor', clave: 'secreta' })).codigo, 200, 'el dueño no pudo elegirlo');
+  const libre = PJ.find((p) => !pjs.includes(p.id) && !p.exclusivo);
   assert.strictEqual((await act(gente[0], { tipo: 'personaje', personaje: libre.id })).codigo, 200);
   // nadie ve cartas ajenas, y un token inventado no entra
   assert.strictEqual((await pedir('POST', '/api/accion', { sala, token: 'trucho', tipo: 'empezar' })).codigo, 403);
@@ -136,7 +140,7 @@ async function partida({ humanos, bots, flor, objetivo }) {
 }
 
 (async () => {
-  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT: PUERTO, DEMORA_BOT_MS: 3, PAUSA_MANO_MS: 8 }, stdio: ['ignore', 'pipe', 'inherit'] });
+  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, CLAVE_DUENO: 'secreta', PORT: PUERTO, DEMORA_BOT_MS: 3, PAUSA_MANO_MS: 8 }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((ok) => srv.stdout.once('data', ok));
   try {
     const salud = await pedir('GET', '/salud');

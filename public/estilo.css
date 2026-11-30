@@ -158,6 +158,18 @@ h1, h2, h3, p { margin: 0; }
 .mi-personaje b { color: var(--oro); }
 .sala-espera .personajes { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); margin-bottom: 1.4rem; padding: .9rem; border-radius: 14px; background: rgba(0, 0, 0, .25); }
 .sala-espera .personaje.elegido { box-shadow: 0 0 0 3px var(--madera), 0 0 0 6px var(--oro); }
+.personaje.exclusivo { box-shadow: 0 0 0 2.5px #f5c518, 0 0 14px rgba(245, 197, 24, .6); }
+.personaje.exclusivo:disabled img { filter: saturate(.6) brightness(.75); }
+.personaje.exclusivo .dueno { background: #f5c518; color: var(--tinta); }
+.personaje.exclusivo::after { content: '👑'; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); font-size: 14px; }
+
+/* el personaje del dueño se nota en toda la mesa */
+.cara.dueno { background: linear-gradient(135deg, #fff1a8, #f5c518 40%, #c98a0a 60%, #fff1a8); animation: brilloDueno 2.4s ease-in-out infinite; }
+.cara.dueno::after { content: '👑'; position: absolute; top: -15px; left: 50%; transform: translateX(-50%) rotate(-8deg); font-size: 18px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); pointer-events: none; }
+.cara.chica.dueno::after { top: -11px; font-size: 13px; }
+@keyframes brilloDueno { 0%, 100% { box-shadow: 0 0 0 3px var(--madera), 0 0 10px 2px rgba(245, 197, 24, .55); } 50% { box-shadow: 0 0 0 3px var(--madera), 0 0 22px 6px rgba(245, 197, 24, .9); } }
+.mi-personaje.dueno .retrato-grande { background: linear-gradient(135deg, #fff1a8, #f5c518 45%, #c98a0a); box-shadow: 0 0 24px rgba(245, 197, 24, .7); }
+@media (prefers-reduced-motion: reduce) { .cara.dueno { animation: none; box-shadow: 0 0 0 3px var(--madera), 0 0 16px 4px rgba(245, 197, 24, .8); } }
 
 /* ---------- mesa ---------- */
 .juego { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 1rem; max-width: 1240px; margin: 0 auto; padding: .8rem clamp(.5rem, 1.6vw, 1.2rem) 1.5rem; }

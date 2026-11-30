@@ -16,6 +16,14 @@ const { Truco } = require('./lib/truco');
 const { decidir } = require('./lib/bot');
 const PERSONAJES = require('./public/personajes');
 const IDS_PERSONAJES = new Set(PERSONAJES.map((p) => p.id));
+const EXCLUSIVOS = new Set(PERSONAJES.filter((p) => p.exclusivo).map((p) => p.id));
+// El personaje del dueño solo lo puede usar quien entra con esta clave (?dueno=CLAVE en el link).
+const CLAVE_DUENO = process.env.CLAVE_DUENO || '';
+function esDueno(m) {
+  if (!CLAVE_DUENO || typeof m.clave !== 'string') return false;
+  const a = Buffer.from(m.clave), b = Buffer.from(CLAVE_DUENO);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 
 const PUERTO = process.env.PORT || 3000;
 const PUBLICO = path.join(__dirname, 'public');
@@ -83,18 +91,18 @@ function crearSala() {
 }
 
 /** El personaje pedido si está libre en la mesa; si no, uno libre al azar. */
-function personajeLibre(sala, pedido, excepto) {
+function personajeLibre(sala, pedido, excepto, dueno = false) {
   const usados = new Set(sala.jugadores.filter((p) => p !== excepto).map((p) => p.personaje));
-  if (IDS_PERSONAJES.has(pedido) && !usados.has(pedido)) return pedido;
-  const libres = PERSONAJES.map((p) => p.id).filter((id) => !usados.has(id));
+  if (IDS_PERSONAJES.has(pedido) && !usados.has(pedido) && (dueno || !EXCLUSIVOS.has(pedido))) return pedido;
+  const libres = PERSONAJES.map((p) => p.id).filter((id) => !usados.has(id) && !EXCLUSIVOS.has(id));
   return libres[crypto.randomInt(libres.length)];
 }
 
-function agregarJugador(sala, nombre, bot = false, personaje = null) {
+function agregarJugador(sala, nombre, bot = false, personaje = null, dueno = false) {
   const enEquipo = (e) => sala.jugadores.filter((j) => j.equipo === e).length;
   const j = {
     id: idNuevo(4), token: idNuevo(16), nombre: limpiarNombre(nombre), bot,
-    personaje: personajeLibre(sala, personaje, null),
+    personaje: personajeLibre(sala, personaje, null, dueno), dueno,
     equipo: enEquipo(0) <= enEquipo(1) ? 0 : 1,
     asiento: null, conexiones: new Set(), enLlamada: false, timerCaida: null,
   };
@@ -110,6 +118,7 @@ function estadoPara(sala, j) {
     sala: sala.codigo,
     fase: sala.fase,
     yo: j.id,
+    soyDueno: !!j.dueno,
     anfitrion: sala.anfitrion,
     ajustes: sala.ajustes,
     jugadores: sala.jugadores.map((p) => ({
@@ -273,6 +282,8 @@ function accion(sala, j, m) {
     case 'personaje': {
       const pedido = String(m.personaje || '');
       if (!IDS_PERSONAJES.has(pedido)) return { error: 'No conozco ese personaje' };
+      if (esDueno(m)) j.dueno = true;
+      if (EXCLUSIVOS.has(pedido) && !j.dueno) return { error: 'Ese personaje es solo del dueño del juego' };
       const quien = sala.jugadores.find((p) => p !== j && p.personaje === pedido);
       if (quien) return { error: `Ese personaje ya lo eligió ${quien.nombre}` };
       j.personaje = pedido;
@@ -348,7 +359,7 @@ const servidor = http.createServer(async (req, res) => {
       const m = await leerCuerpo(req);
       if (salas.size >= MAX_SALAS) return json(res, 503, { error: 'Hay demasiadas mesas abiertas, probá en un rato' });
       const sala = crearSala();
-      const j = agregarJugador(sala, m.nombre, false, m.personaje);
+      const j = agregarJugador(sala, m.nombre, false, m.personaje, esDueno(m));
       return json(res, 200, { sala: sala.codigo, token: j.token, id: j.id });
     }
 
@@ -369,9 +380,10 @@ const servidor = http.createServer(async (req, res) => {
         if (sala.jugadores.length >= 6) return json(res, 409, { error: 'La mesa está completa (6 jugadores)' });
         let final = nombre, k = 2;
         while (sala.jugadores.some((p) => p.nombre.toLowerCase() === final.toLowerCase())) final = `${nombre.slice(0, 14)} ${k++}`;
-        j = agregarJugador(sala, final, false, m.personaje);
+        j = agregarJugador(sala, final, false, m.personaje, esDueno(m));
       }
       if (j.fueHumano) { j.bot = false; j.fueHumano = false; }
+      if (esDueno(m)) j.dueno = true;
       difundir(sala);
       return json(res, 200, { sala: sala.codigo, token: j.token, id: j.id });
     }

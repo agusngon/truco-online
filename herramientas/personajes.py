@@ -5,6 +5,7 @@ Correr con:  python3 herramientas/personajes.py
 Cada retrato se arma con piezas comunes (cabeza, ojos, boca...) más lo propio
 de cada personaje (pelo, sombrero, ropa). Todos son personajes inventados.
 """
+import base64
 import json
 import os
 
@@ -239,8 +240,8 @@ TORSO = f'<clipPath id="torso"><path d="{HOMBROS}"/></clipPath>'
 P = []
 
 
-def personaje(id_, nombre, fondo, capas):
-    P.append({'id': id_, 'nombre': nombre, 'fondo': fondo, 'capas': capas})
+def personaje(id_, nombre, fondo, capas, exclusivo=False, estilo=''):
+    P.append({'id': id_, 'nombre': nombre, 'fondo': fondo, 'capas': capas, 'exclusivo': exclusivo, 'estilo': estilo})
 
 
 # 1. El Parrillero: gordo, barbudo, delantal
@@ -811,11 +812,80 @@ personaje('perno', 'El Perno', '#5bc0eb', [
 
 P[:] = P[PRIMEROS:] + P[:PRIMEROS]
 
+# ------------------------------------------------------------------ Joven Inversor: el dueño del juego
+with open(os.path.join(AQUI, 'ji_mark_orange.png'), 'rb') as f:
+    LOGO_JI = 'data:image/png;base64,' + base64.b64encode(f.read()).decode()
+NARANJA, NEGRO, ORO = '#FF9C00', '#14110f', '#f5c518'
+p = PIEL['medio']
+
+
+def cae(contenido, x, retraso, dur=3.4):
+    return f'<g class="cae" style="animation-duration:{dur}s;animation-delay:-{retraso}s"><g transform="translate({x} 0)">{contenido}</g></g>'
+
+
+rayos = ''.join(f'<path d="M60 60 L{60 + 90 * __import__("math").cos(a * 3.14159 / 180):.1f} {60 + 90 * __import__("math").sin(a * 3.14159 / 180):.1f} '
+                f'L{60 + 90 * __import__("math").cos((a + 15) * 3.14159 / 180):.1f} {60 + 90 * __import__("math").sin((a + 15) * 3.14159 / 180):.1f} Z" fill="{NARANJA}" opacity=".16"/>'
+                for a in range(0, 360, 30))
+moneda = lambda x, y, r: f'<circle cx="{x}" cy="{y}" r="{r}" fill="{ORO}" {S(1.6)}/><circle cx="{x}" cy="{y}" r="{r * .62}" fill="none" stroke="#c99a0a" stroke-width="1.2"/>'
+personaje('joveninversor', 'Joven Inversor', NEGRO, [
+    f'<rect width="120" height="120" fill="{NEGRO}"/>',
+    # el logo de Joven Inversor como monograma de fondo, al estilo de una marca de lujo
+    f'<defs><image id="ji" href="{LOGO_JI}" width="15" height="15.1"/></defs>',
+    ''.join(f'<use href="#ji" x="{x}" y="{y}" opacity=".9"/>' for fila, y in enumerate(range(-6, 120, 21)) for x in range(-8 + (fila % 2) * 11, 124, 22)),
+    f'<circle cx="60" cy="60" r="60" fill="url(#brillo)"/><g class="rayos">{rayos}</g>',
+    cae(billete(0, -14, 20), 12, 0), cae(billete(0, -14, -25), 104, 1.1), cae(billete(0, -14, 10), 30, 2.3, 3.8),
+    cae(billete(0, -14, -12), 92, 2.9, 3.0), cae(moneda(0, -10, 4.5), 20, 1.7, 2.8), cae(moneda(0, -10, 4), 100, .6, 3.1),
+    # oro apilado y la flecha que sube
+    ''.join(f'<path d="M{x} {y} L{x + 16} {y} L{x + 13} {y - 7} L{x + 3} {y - 7} Z" fill="{ORO}" {S(1.6)}/><path d="M{x + 4} {y - 5.5} L{x + 12} {y - 5.5}" stroke="#fff6c2" stroke-width="1.2"/>'
+            for x, y in [(4, 112), (20, 112), (12, 105)]),
+    # capa naranja con armiño
+    f'<path d="M2 124 C4 96 22 84 44 84 L76 84 C98 84 116 96 118 124 Z" fill="{NARANJA}" {S()}/>',
+    f'<path d="M8 124 C10 104 26 94 42 92 L46 102 C32 104 22 112 20 124 Z M112 124 C110 104 94 94 78 92 L74 102 C88 104 98 112 100 124 Z" fill="#fbf6ec" {S(2)}/>',
+    ''.join(f'<path d="M{x} {y} l1.2 2.6 l-2.4 0 Z" fill="{T}"/>' for x, y in [(16, 112), (24, 104), (30, 114), (36, 98), (104, 112), (96, 104), (90, 114), (84, 98)]),
+    # traje negro, camisa y corbata naranja
+    f'<path d="M38 124 L44 94 Q60 100 76 94 L82 124 Z" fill="{NEGRO}" {S()}/>',
+    '<path d="M50 94 L60 112 L70 94 Q60 98 50 94 Z" fill="#fbf6ec" ' + S(2) + '/>',
+    f'<path d="M57.5 98 L62.5 98 L61.5 103 L58.5 103 Z M58.5 103 L61.5 103 L63.5 118 L60 122 L56.5 118 Z" fill="{NARANJA}" {S(1.4)}/>',
+    cuello(p),
+    # cadena de oro con medalla JI
+    f'<path d="M44 90 Q60 120 76 90" fill="none" stroke="{T}" stroke-width="4.4"/><path d="M44 90 Q60 120 76 90" fill="none" stroke="{ORO}" stroke-width="2.6" stroke-dasharray="3 1.4"/>',
+    f'<circle cx="60" cy="110" r="8.5" fill="{ORO}" {S(2)}/><circle cx="60" cy="110" r="6.3" fill="{NEGRO}"/>',
+    f'<image href="{LOGO_JI}" x="55.2" y="105.2" width="9.6" height="9.7"/>',
+    cabeza(p),
+    '<path d="M33 52 C31 34 42 26 58 26 C76 24 90 32 87 52 C84 42 78 38 70 37 C74 32 64 30 58 34 C50 32 40 38 33 52 Z" fill="#1d1410" ' + S() + '/>',
+    # corona
+    f'<path d="M30 40 L28 14 L41 26 L50 6 L60 22 L70 6 L79 26 L92 14 L90 40 Q60 34 30 40 Z" fill="{ORO}" {S()}/>',
+    f'<path d="M31 34 Q60 28 89 34 L90 40 Q60 34 30 40 Z" fill="#e0a50a" {S(2)}/>',
+    ''.join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{c}" {S(1.4)}/>' for x, y, r, c in [(50, 6, 2.6, '#e0245e'), (70, 6, 2.6, '#e0245e'), (28, 14, 2.2, '#3b86d8'), (92, 14, 2.2, '#3b86d8')]),
+    f'<path d="M60 22 L64 27 L60 32 L56 27 Z" fill="#3fd0a0" {S(1.4)}/>',
+    ''.join(f'<circle cx="{x}" cy="37" r="1.6" fill="#fff6c2"/>' for x in (38, 48, 72, 82)),
+    # cara
+    ojos('canchero'), cejas('picara', '#1d1410', y=47), nariz('larga'),
+    boca('dientes', y=79),
+    '<path d="M61 76.6 L63.6 76.6 L64 81 L61 81 Z" fill="#7fdfff"/><path d="M61.6 77.4 L62.6 78.6" stroke="#fff" stroke-width=".9"/>',
+    mejillas('#e0574a', .35),
+    # cetro: la flecha que sube
+    f'<path d="M86 118 L106 76" stroke="{T}" stroke-width="7" stroke-linecap="round"/><path d="M86 118 L106 76" stroke="{ORO}" stroke-width="4" stroke-linecap="round"/>',
+    f'<path d="M98 74 L110 66 L111 81 Z" fill="#2fc46a" {S(2)}/>',
+    # destellos
+    ''.join(f'<g class="titila" style="animation-delay:-{d}s">{estrella(x, y, r, "#fff6c2")}</g>' for x, y, r, d in [(22, 30, 4, 0), (100, 44, 3.6, .7), (18, 80, 3, 1.3), (64, 16, 2.6, .4), (40, 62, 0, 0)]),
+], exclusivo=True, estilo='''
+.rayos{transform-origin:60px 60px;animation:girar 26s linear infinite}
+.cae{animation:caer 3.4s linear infinite}
+.titila{transform-box:fill-box;transform-origin:center;animation:titilar 1.6s ease-in-out infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
+@keyframes caer{from{transform:translateY(-10px)}to{transform:translateY(150px)}}
+@keyframes titilar{0%,100%{opacity:.2;transform:scale(.5)}50%{opacity:1;transform:scale(1.15)}}
+@media (prefers-reduced-motion: reduce){.rayos,.cae,.titila{animation:none}}''')
+P.insert(0, P.pop())
+
 
 def svg(per):
     cuerpo = ''.join(per['capas'])
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="{per["nombre"]}">'
-            f'<defs><clipPath id="todo"><circle cx="60" cy="60" r="60"/></clipPath>{TORSO}</defs>'
+    estilo = f'<style>{per["estilo"]}</style>' if per['estilo'] else ''
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="{per["nombre"]}">{estilo}'
+            f'<defs><clipPath id="todo"><circle cx="60" cy="60" r="60"/></clipPath>{TORSO}'
+            f'<radialGradient id="brillo"><stop offset=".15" stop-color="#ffb02e" stop-opacity=".55"/><stop offset=".75" stop-color="#14110f" stop-opacity="0"/></radialGradient></defs>'
             f'<g clip-path="url(#todo)"><rect width="120" height="120" fill="{per["fondo"]}"/>'
             f'<circle cx="60" cy="60" r="46" fill="#ffffff" opacity=".12"/>{cuerpo}</g></svg>')
 
@@ -825,7 +895,7 @@ if __name__ == '__main__':
     for per in P:
         with open(os.path.join(SALIDA, per['id'] + '.svg'), 'w', encoding='utf-8') as f:
             f.write(svg(per))
-    lista = [{'id': x['id'], 'nombre': x['nombre'], 'fondo': x['fondo']} for x in P]
+    lista = [dict({'id': x['id'], 'nombre': x['nombre'], 'fondo': x['fondo']}, **({'exclusivo': True} if x['exclusivo'] else {})) for x in P]
     with open(os.path.join(AQUI, '..', 'public', 'personajes.js'), 'w', encoding='utf-8') as f:
         f.write('/* Generado por herramientas/personajes.py: la lista de personajes que se pueden elegir. */\n')
         f.write('(function (raiz, fabrica) {\n'

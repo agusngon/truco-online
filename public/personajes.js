@@ -5,6 +5,12 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   return [
     {
+      "id": "joveninversor",
+      "nombre": "Joven Inversor",
+      "fondo": "#14110f",
+      "exclusivo": true
+    },
+    {
       "id": "tanardo",
       "nombre": "El Tanardo",
       "fondo": "#f2c230"
