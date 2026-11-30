@@ -177,7 +177,7 @@ h1, h2, h3, p { margin: 0; }
 .juego { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 1rem; max-width: 1500px; margin: 0 auto; padding: .8rem clamp(.5rem, 1.6vw, 1.2rem) 1.5rem; }
 .centro-juego { min-width: 0; }
 /* ---------- la escena: mesa con carteles a los costados ---------- */
-.escena { position: relative; margin: 22px 0 28px; }
+.escena { position: relative; margin: 22px 0 28px; overflow-x: clip; }
 .mesa { position: relative; width: 100%; max-width: min(860px, max(440px, calc((100vh - 395px) * 1.54))); aspect-ratio: 16 / 10.4; margin: 0 auto; --naipe-w: clamp(38px, 6.2vw, 58px); }
 .mesa::before { /* la luz de la lámpara sobre la mesa */
   content: ''; position: absolute; inset: -14% -10%; pointer-events: none;
@@ -214,6 +214,10 @@ h1, h2, h3, p { margin: 0; }
   color: rgba(0, 0, 0, .2); text-shadow: 0 1.5px 0 rgba(255, 255, 255, .09), 0 -1px 0 rgba(0, 0, 0, .25);
 }
 .mesa > .agujero { position: absolute; z-index: 1; pointer-events: none; }
+/* con seis jugadores la mesa crece y las cartas se achican un poco */
+.escena.seis .mesa { max-width: min(1060px, max(600px, calc((100vh - 280px) * 1.54))); container-type: inline-size; --naipe-w: clamp(32px, 6.3cqw, 64px); }
+.escena.seis .jugadas .naipe { margin-left: calc(var(--naipe-w) * -.5); }
+.escena.seis .jugadas .naipe:first-child { margin-left: 0; }
 .apuesta { position: absolute; left: 50%; top: 59%; transform: translate(-50%, -50%); text-align: center; font-family: var(--cartel); color: rgba(251, 243, 223, .5); font-size: clamp(.8rem, 1.8vw, 1.05rem); line-height: 1.1; pointer-events: none; white-space: nowrap; }
 .apuesta small { display: block; font-family: var(--texto); font-weight: 600; font-size: .78em; }
 
@@ -455,10 +459,10 @@ h1, h2, h3, p { margin: 0; }
   .anotador svg { display: none; }
   .anotador .meta { margin: 0; font-size: .8rem; text-align: right; }
   .registro { display: none; }
-  .lateral { flex-wrap: wrap; }
-  .senas { order: 3; flex-basis: 100%; }
-  .botones-senas { grid-template-columns: repeat(4, 1fr); }
-  .boton-sena.ancha { grid-column: auto; }
+  /* en pantallas chicas: el anotador arriba de la mesa y las señas abajo */
+  .lateral { display: contents; }
+  .anotador { order: -1; }
+  .senas { order: 2; }
   .mesa { aspect-ratio: 1 / .98; }
   .pano { inset: 11% 6%; }
   .asiento { width: 86px; }

@@ -701,18 +701,21 @@
     var h = '<div class="juego"><div class="centro-juego">';
 
     /* --- la mesa --- */
-    h += '<div class="escena">' + DECO_IZQ + DECO_DER;
+    h += '<div class="escena' + (g.n === 6 ? ' seis' : '') + '">' + DECO_IZQ + DECO_DER;
     h += '<div class="mesa"><div class="baranda"></div><div class="pano">' + MARCA_AGUA + '</div>' + BARANDA;
     var nivel = g.truco.nivel;
     h += '<div class="apuesta">' + (nivel ? ['', 'Truco', 'Retruco', 'Vale cuatro'][nivel] + '<small>la mano vale ' + (nivel + 1) + '</small>' : 'Mano ' + g.numMano) + '</div>';
 
     var chico = window.innerWidth < 900;
-    var RX = chico ? 39 : 44, RY = chico ? 41 : 43;
+    var seis = g.n === 6;
+    var RX = chico ? 39 : seis ? 45 : 44, RY = chico ? 41 : seis ? 45 : 43;
+    // con seis, las cartas jugadas de cada uno van más afuera para que no se amontonen en el centro
+    var CX = seis ? (chico ? 27 : 28) : 23, CY = seis ? (chico ? 25 : 26) : 21;
     var esperados = g.esperando.asientos;
     for (var a = 0; a < g.n; a++) {
       var j = jugadorEn(a); if (!j) continue;
       var k = (a - miAsiento + g.n) % g.n;
-      var ps = posicion(k, g.n, RX, RY), pc = posicion(k, g.n, 23, 21);
+      var ps = posicion(k, g.n, RX, RY), pc = posicion(k, g.n, CX, CY);
       var toca = !g.manoTerminada && esperados.includes(a);
       h += '<div class="asiento' + (toca ? ' turno' : '') + (j.conectado ? '' : ' ido') + (j.id === estado.yo ? ' yo' : '') + (hablando[j.id] ? ' habla' : '') + '" data-jug="' + j.id + '" style="--x:' + ps.x.toFixed(1) + '%;--y:' + ps.y.toFixed(1) + '%">' +
         cara(j) + gestoDe(j.id, ahora) + '<span class="nombre">' + esc(j.id === estado.yo ? j.nombre + ' (vos)' : j.nombre) + '</span>' +
